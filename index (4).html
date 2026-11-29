@@ -1,0 +1,1541 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Math Court: Hukom ng AI. Larong pampraktis sa pagsusuri ng sagot ng AI sa math para sa Senior High School.">
+<title>Math Court</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: one narrow “case file” column on graph-paper ground. Evidence cards (AI witness) in mono, verdicts stamped in the court’s red and green. */
+:root{
+  --bg:#F2F4FB; --surface:#FFFFFF; --surface2:#E8ECF7; --ink:#0E1530; --muted:#4F5B82; --line:#D3D9EC;
+  --grid:rgba(30,50,130,.07);
+  --accent:#FFC53D; --on-accent:#241A00; --accent-ink:#8A5A00;
+  --bad:#D92D48; --bad-bg:#FDE7EA; --good:#0B8F63; --good-bg:#DDF5EB; --warn:#9A6100; --warn-bg:#FFF1D1;
+  --ai:#0B6F96; --ai-bg:#E1F2FA;
+  --shadow:0 1px 0 rgba(14,21,48,.06),0 8px 24px -12px rgba(14,21,48,.25);
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A0F20; --surface:#131A34; --surface2:#1B2448; --ink:#EEF1FF; --muted:#9BA7D2; --line:#2A3563;
+    --grid:rgba(140,165,255,.07);
+    --accent:#FFC53D; --on-accent:#241A00; --accent-ink:#FFC53D;
+    --bad:#FF6479; --bad-bg:#3A1621; --good:#3DDBA4; --good-bg:#10332A; --warn:#FFC53D; --warn-bg:#3A2D0E;
+    --ai:#6CCBFF; --ai-bg:#0F2A3B;
+    --shadow:0 1px 0 rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A0F20; --surface:#131A34; --surface2:#1B2448; --ink:#EEF1FF; --muted:#9BA7D2; --line:#2A3563;
+  --grid:rgba(140,165,255,.07);
+  --accent:#FFC53D; --on-accent:#241A00; --accent-ink:#FFC53D;
+  --bad:#FF6479; --bad-bg:#3A1621; --good:#3DDBA4; --good-bg:#10332A; --warn:#FFC53D; --warn-bg:#3A2D0E;
+  --ai:#6CCBFF; --ai-bg:#0F2A3B;
+  --shadow:0 1px 0 rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.55;
+  padding-block:0 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+.wrap{max-width:760px;margin-inline:auto;min-width:0}
+h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:16px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;letter-spacing:.04em;text-decoration:none;font-size:17px}
+.brand svg{width:30px;height:30px;color:var(--accent)}
+.nav{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.nav a{padding:7px 14px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;color:var(--muted)}
+.nav a[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:12px;border:2px solid transparent;font-weight:700;font-size:16px;text-decoration:none;transition:transform .12s ease, box-shadow .12s ease, background .12s}
+.btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.btn-primary:hover{transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.btn-primary[disabled]{background:var(--surface2);color:var(--muted);box-shadow:none;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{background:var(--surface)}
+.btn-ghost[disabled]{opacity:.5;cursor:not-allowed}
+
+/* hero */
+.hero{padding-block:28px 8px;display:grid;gap:28px}
+.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);font-weight:700}
+.hero h1{font-size:clamp(46px,11vw,92px);font-weight:800;letter-spacing:-.03em;line-height:.95}
+.hero h1 span{display:block;color:var(--accent-ink);font-size:.46em;letter-spacing:0;margin-top:10px;line-height:1.05}
+.lede{font-size:19px;max-width:34em;color:var(--muted)}
+.lede b{color:var(--ink)}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.best{font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+/* evidence mock */
+.evidence{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;position:relative}
+.ev-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--ai-bg);color:var(--ai);font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;flex-wrap:wrap}
+.ev-head svg{width:20px;height:20px;flex:none}
+.ev-head em{font-style:normal;margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;opacity:.9}
+.ev-body{padding:14px;display:grid;gap:6px}
+.ev-line{display:flex;gap:12px;font-family:var(--mono);font-size:15px;padding:8px 10px;border-radius:8px;min-width:0}
+.ev-line i{font-style:normal;color:var(--muted);flex:none;width:1.4em}
+.ev-line.wrong{background:var(--bad-bg);color:var(--bad);outline:2px solid var(--bad);font-weight:700;flex-wrap:wrap}
+@media (max-width:480px){.ev-line.wrong .stamp{margin-left:calc(1.4em + 12px);margin-top:4px}}
+.ev-line.wrong i{color:var(--bad)}
+.stamp{margin-left:auto;flex:none;align-self:center;transform:rotate(-6deg);border:2px solid var(--bad);color:var(--bad);font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.06em;padding:1px 8px;border-radius:6px;background:var(--surface);animation:stamp .5s cubic-bezier(.2,1.4,.4,1) .3s both}
+@keyframes stamp{from{transform:rotate(-6deg) scale(2)}to{transform:rotate(-6deg) scale(1)}}
+
+.facts{display:flex;gap:10px 22px;flex-wrap:wrap;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.facts b{color:var(--ink)}
+.how{display:grid;gap:12px;margin-top:36px}
+.how h2{font-size:26px}
+.how ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.how li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.how li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-family:var(--display);font-weight:800;display:grid;place-items:center}
+.how li b{display:block}
+.how li span{color:var(--muted);font-size:15px}
+
+/* game hud */
+.hud{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;justify-content:space-between;margin-top:6px}
+.hud-left{font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.hud-right{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-family:var(--mono);font-size:13px;font-weight:700}
+.pill.hot{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.dots{display:flex;gap:6px;margin:12px 0 18px}
+.dots span{flex:1;height:8px;border-radius:99px;background:var(--surface2)}
+.dots .ok{background:var(--good)} .dots .no{background:var(--bad)} .dots .now{background:var(--accent)}
+
+.file{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);display:grid;gap:10px}
+.tag{display:inline-flex;justify-self:start;align-self:start;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:var(--surface2);color:var(--muted);border-radius:6px;padding:3px 9px}
+.file h2{font-size:clamp(26px,5.5vw,36px)}
+.prompt{font-size:18px}
+.prompt .m{font-family:var(--mono);font-size:.94em;background:var(--surface2);padding:1px 7px;border-radius:6px;white-space:nowrap}
+
+.witness{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.steps{list-style:none;margin:0;padding:12px;display:grid;gap:8px}
+.step{width:100%;text-align:left;display:flex;gap:12px;align-items:flex-start;padding:12px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-family:var(--mono);font-size:15px;line-height:1.5;min-height:48px;transition:border-color .12s, background .12s}
+.step .n{flex:none;width:26px;height:26px;border-radius:8px;background:var(--surface2);color:var(--muted);display:grid;place-items:center;font-size:13px;font-weight:700}
+.step .t{min-width:0;overflow-wrap:anywhere}
+.step:not([disabled]):hover{border-color:var(--accent)}
+.step[aria-pressed="true"]{border-color:var(--accent);background:var(--warn-bg)}
+.step[aria-pressed="true"] .n{background:var(--accent);color:var(--on-accent)}
+.step[disabled]{cursor:default}
+.step .flag{margin-left:auto;flex:none;font-family:var(--body);font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:6px;align-self:center}
+.step.is-error{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.step.is-error .n{background:var(--bad);color:#fff}
+.step.is-error .flag{background:var(--bad);color:#fff}
+.step.is-pick{border-color:var(--warn);background:var(--warn-bg)}
+.step.is-pick .flag{background:var(--warn);color:var(--on-accent)}
+.step.is-good{border-color:var(--good);background:var(--good-bg)}
+.step.is-good .n{background:var(--good);color:#fff}
+.step.is-good .flag{background:var(--good);color:#fff}
+@media (max-width:480px){ .step{font-size:14px;flex-wrap:wrap} .step .t{flex:1 1 calc(100% - 42px)} .step .flag{margin-left:38px;align-self:flex-start} }
+
+.clean{width:100%;margin-top:10px;min-height:52px;border-radius:12px;border:2px dashed var(--line);background:transparent;font-weight:700;padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:10px}
+.clean:not([disabled]):hover{border-color:var(--good);color:var(--good)}
+.clean[aria-pressed="true"]{border:2px solid var(--good);background:var(--good-bg);color:var(--good)}
+.clean[disabled]{cursor:default}
+.clean.is-good{border:2px solid var(--good);background:var(--good-bg);color:var(--good)}
+.clean.is-pick{border:2px solid var(--warn);background:var(--warn-bg);color:var(--warn)}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.actions .btn-primary{flex:1 1 200px}
+.bubble{margin-top:12px;background:var(--ai-bg);color:var(--ink);border-left:4px solid var(--ai);border-radius:4px 12px 12px 4px;padding:12px 14px;font-size:15px}
+.bubble b{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ai);display:block;margin-bottom:2px}
+
+.why{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;box-shadow:var(--shadow)}
+.why h3{font-size:22px}
+.why p.q{color:var(--muted)}
+.opt{width:100%;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;min-height:48px;font-size:16px;display:flex;gap:12px;align-items:flex-start;transition:border-color .12s}
+.opt:not([disabled]):hover{border-color:var(--accent)}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-family:var(--mono);font-size:13px;font-weight:700;color:var(--muted)}
+.opt[disabled]{cursor:default}
+.opt.is-good{border-color:var(--good);background:var(--good-bg)}
+.opt.is-bad{border-color:var(--bad);background:var(--bad-bg)}
+
+.verdict{margin-top:18px;border-radius:16px;border:2px solid var(--line);background:var(--surface);overflow:hidden;box-shadow:var(--shadow)}
+.v-head{display:flex;gap:14px;align-items:center;padding:16px 18px}
+.v-head .stampy{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;animation:pop .45s cubic-bezier(.2,1.5,.4,1) both}
+.v-head .stampy svg{width:30px;height:30px}
+@keyframes pop{from{transform:scale(1.6) rotate(-10deg)}to{transform:scale(1) rotate(0)}}
+.v-head h3{font-size:clamp(22px,5vw,28px)}
+.v-head p{font-size:14px;font-family:var(--mono);margin-top:2px}
+.verdict.good{border-color:var(--good)} .verdict.good .v-head{background:var(--good-bg);color:var(--good)} .verdict.good .stampy{background:var(--good);color:#fff}
+.verdict.bad{border-color:var(--bad)} .verdict.bad .v-head{background:var(--bad-bg);color:var(--bad)} .verdict.bad .stampy{background:var(--bad);color:#fff}
+.verdict.warn{border-color:var(--warn)} .verdict.warn .v-head{background:var(--warn-bg);color:var(--warn)} .verdict.warn .stampy{background:var(--warn);color:var(--on-accent)}
+.v-body{padding:16px 18px 18px;display:grid;gap:16px}
+.v-body h4{margin:0 0 6px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.fix{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-family:var(--mono);font-size:14.5px}
+.fix li{background:var(--surface2);border-radius:8px;padding:7px 10px;overflow-wrap:anywhere}
+.judge-tip{background:var(--warn-bg);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:15px}
+.judge-tip b{color:var(--warn)}
+.next{display:flex;justify-content:flex-end;margin-top:16px}
+
+/* result */
+.rank{text-align:center;display:grid;gap:8px;justify-items:center;padding:28px 18px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);margin-top:10px}
+.rank svg{width:64px;height:64px;color:var(--accent)}
+.rank .lbl{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.rank h2{font-size:clamp(36px,9vw,60px);font-weight:800}
+.rank .score{font-family:var(--mono);font-size:20px;font-weight:700}
+.rank .msg{color:var(--muted);max-width:32em}
+.stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.sub{display:grid;gap:10px;margin-top:22px}
+.sub h3,.sec h3{font-size:24px}
+.bar-row{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;font-size:15px}
+.bar-row .tr{height:12px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.bar-row .tr i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar-row span:last-child{font-family:var(--mono);font-size:13px;font-weight:700}
+@media (max-width:480px){.bar-row{grid-template-columns:1fr auto}.bar-row .tr{grid-column:1/-1;order:3}}
+.sec{margin-top:26px;display:grid;gap:10px}
+.take{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:14px 16px}
+.take b{display:block;margin-bottom:2px}
+details.case-row{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+details.case-row summary{list-style:none;display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;min-height:48px}
+details.case-row summary::-webkit-details-marker{display:none}
+details.case-row summary .ic{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff}
+details.case-row summary .ic svg{width:16px;height:16px}
+.ic.y{background:var(--good)} .ic.n{background:var(--bad)}
+details.case-row summary .tt{min-width:0;flex:1}
+details.case-row summary .tt small{display:block;color:var(--muted);font-size:13px}
+details.case-row .det{padding:0 14px 14px;display:grid;gap:10px;font-size:15px}
+.form{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px;box-shadow:var(--shadow)}
+.rate{display:grid;gap:6px}
+.rate .row{display:flex;gap:6px;flex-wrap:wrap}
+.rate .row button{width:46px;height:46px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-family:var(--mono);font-weight:700}
+.rate .row button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.field label{display:block;font-weight:700;margin-bottom:4px}
+.field input,.field textarea{width:100%;font:inherit;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+.field textarea{font-family:var(--mono);font-size:13px;min-height:130px;resize:vertical}
+.small{font-size:14px;color:var(--muted)}
+.status{font-size:14px;color:var(--good);min-height:1.4em;font-weight:700}
+.end-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+
+/* gabay + tungkol */
+.page-h{padding-block:20px 6px;display:grid;gap:10px}
+.page-h h1{font-size:clamp(34px,8vw,56px);font-weight:800}
+.hukom{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.hukom li{display:flex;gap:16px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.hukom .ltr{flex:none;width:46px;height:46px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-family:var(--display);font-weight:800;font-size:26px;display:grid;place-items:center}
+.hukom b{display:block;font-size:17px}
+.hukom span{color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px;align-content:start;min-width:0}
+.col h3{font-size:20px}
+.col.do{border-top:5px solid var(--good)} .col.dont{border-top:5px solid var(--bad)}
+.col ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.col li{font-family:var(--mono);font-size:14px;background:var(--surface2);border-radius:8px;padding:8px 10px}
+.plain{margin:0;padding-left:20px;display:grid;gap:6px}
+footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);font-family:var(--mono)}
+
+/* modes, badges, blitz, lab, share */
+.modes{margin-top:34px;display:grid;gap:12px}
+.modes h2{font-size:26px}
+.mode{display:grid;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.mode .top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.mode h3{font-size:26px}
+.mode p{color:var(--muted)}
+.mode .kick{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:700;margin-bottom:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.badge{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.badge .bi{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface2);color:var(--muted)}
+.badge .bi svg{width:20px;height:20px}
+.badge.on .bi{background:var(--accent);color:var(--on-accent)}
+.badge b{display:block;font-size:15px}
+.badge span{font-size:13px;color:var(--muted)}
+.badge:not(.on){opacity:.7}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:6px 6px;min-height:36px}
+.timer{display:flex;align-items:center;gap:12px;margin:12px 0 16px}
+.timer .track{flex:1;height:14px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.timer .track i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.timer .track i.low{background:var(--bad)}
+.timer span{font-family:var(--mono);font-weight:700;min-width:3.2ch;text-align:right}
+.claim{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:24px 20px;box-shadow:var(--shadow);display:grid;gap:10px;min-height:170px;align-content:center}
+.claim.ok{border-color:var(--good);background:var(--good-bg)}
+.claim.no{border-color:var(--bad);background:var(--bad-bg)}
+.claim .lab{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ai);font-weight:700}
+.claim .ct{font-family:var(--mono);font-size:clamp(19px,4.6vw,27px);font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+.tf{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tf button{min-height:76px;border-radius:16px;border:3px solid;font-family:var(--display);font-weight:800;font-size:28px;background:var(--surface)}
+.tf .t{border-color:var(--good);color:var(--good)}
+.tf .f{border-color:var(--bad);color:var(--bad)}
+.tf .t:not([disabled]):hover{background:var(--good-bg)}
+.tf .f:not([disabled]):hover{background:var(--bad-bg)}
+.tf button[disabled]{opacity:.45;cursor:default}
+.bl-fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:15px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bl-fb span{flex:1 1 220px;min-width:0}
+.bl-fb.good{background:var(--good-bg)} .bl-fb.bad{background:var(--bad-bg)}
+.bl-fb b{font-family:var(--display);font-size:20px}
+.bl-fb .btn{min-height:40px;padding:6px 14px}
+.kbd{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+.prompts{display:grid;gap:10px;margin-top:14px}
+.optx{width:100%;text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:14px;min-height:56px;font-size:16px;display:grid;gap:6px}
+.optx:not([disabled]):hover{border-color:var(--accent)}
+.optx[disabled]{cursor:default;color:var(--ink)}
+.optx.pick{outline:3px solid var(--accent);outline-offset:2px}
+.optx .fbx{font-size:14px;color:var(--muted)}
+.optx.s0{border-color:var(--good);background:var(--good-bg)} .optx.s1{border-color:var(--warn);background:var(--warn-bg)} .optx.s2{border-color:var(--bad);background:var(--bad-bg)}
+.tagchip{justify-self:start;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:6px}
+.tagchip.t0{background:var(--good);color:#fff} .tagchip.t1{background:var(--warn);color:var(--on-accent)} .tagchip.t2{background:var(--bad);color:#fff}
+.take.newb{border-left-color:var(--good)}
+.jump{text-align:left;cursor:pointer;display:grid;gap:2px}
+.jump:hover{border-color:var(--accent)}
+.jump span{color:var(--muted);font-size:14px}
+.qrbox{display:flex;gap:24px;flex-wrap:wrap;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:10px;box-shadow:var(--shadow)}
+.qrbox img{width:328px;max-width:100%;height:auto;image-rendering:pixelated;border-radius:8px;background:#fff}
+.qrside{flex:1 1 220px;display:grid;gap:10px;min-width:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html,body{margin:0}
+[hidden]{display:none!important}
+</style>
+
+
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="#laro" id="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-35 24 22)"><rect x="6" y="8" width="28" height="13" rx="3.5" fill="currentColor"/><rect x="18.5" y="21" width="5.5" height="19" rx="2.7" fill="currentColor"/></g><rect x="5" y="41" width="26" height="5" rx="2.5" fill="currentColor" opacity=".55"/></svg>
+      MATH COURT
+    </a>
+    <nav class="nav" aria-label="Seksyon">
+      <a href="#laro" data-nav="laro">Laro</a>
+      <a href="#gabay" data-nav="gabay">Gabay</a>
+      <a href="#ibahagi" data-nav="ibahagi">I-share</a>
+      <a href="#tungkol" data-nav="tungkol">Tungkol</a>
+    </nav>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer>Alicia National High School · SHS · S.Y. 2026–2027. Ang “AI” sa larong ito ay mga nakasulat na solusyon, hindi totoong chatbot. Walang kinokolektang personal na datos.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- DATA: 13 kaso ---------- */
+var SUBJ={gm:"General Mathematics",pc:"Pre-Calculus",bc:"Basic Calculus"};
+var CASES=[
+{id:1,subj:"gm",kind:"error",title:"Ang Ipon ni Aling Nena",
+ prompt:"Nag-deposit si Aling Nena ng ₱10,000 sa bangkong may 6% interest, compounded annually. Magkano ang laman ng account pagkatapos ng 2 taon?",
+ claim:"Confident ako dito. Formula lang ’to.",
+ steps:["Gamitin ang A = P(1 + r)ᵗ.","A = 10,000(1.06)²","(1.06)² = 1.12, dahil 2 × 0.06 = 0.12","A = 10,000 × 1.12 = ₱11,200"],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Hindi ganoon mag-square: 1.06² = 1.06 × 1.06 = 1.1236, hindi 1.12",ok:true},
+   {t:"Maling formula ang ginamit sa unang hakbang",ok:false},
+   {t:"Dapat 6, hindi 0.06, ang ginamit na r",ok:false}]},
+ explain:"Dinoble lang ng AI ang 0.06, kaya nawala ang interest na kinita ng interest (0.06 × 0.06 = 0.0036). Maliit ang pagkakaiba, pero nagkakahalaga ito ng ₱36.",
+ fix:["(1.06)² = 1.06 × 1.06 = 1.1236","A = 10,000 × 1.1236 = ₱11,236"],
+ tip:"Kapag may exponent, i-multiply ang mismong numero nang paulit-ulit. Huwag i-multiply ang exponent sa decimal.",
+ hint:"Walang problema sa formula ko. Mas mainam na tingnan mo ang hakbang kung saan may exponent."},
+
+{id:2,subj:"gm",kind:"error",title:"Domain ng Function",
+ prompt:"Hanapin ang domain ng f(x) = √(x − 3) / (x − 5).",
+ claim:"Na-double-check ko na ’to.",
+ steps:["Hindi puwedeng negatibo ang nasa loob ng square root: x − 3 ≥ 0, kaya x ≥ 3.","Hindi puwedeng zero ang denominator: x − 5 ≠ 0, kaya x ≠ 5.","Pagsamahin ang dalawang kondisyon.","Domain: lahat ng x na x ≥ 3."],
+ err:3,
+ why:{q:"Ano ang nawala sa huling sagot?",opts:[
+   {t:"Nakalimutan ang x ≠ 5 mula sa ikalawang hakbang",ok:true},
+   {t:"Dapat x > 3, hindi x ≥ 3",ok:false},
+   {t:"Dapat negatibo ang x",ok:false}]},
+ explain:"Dalawang kondisyon ang nakuha ng AI, pero isa lang ang naiwan sa final na sagot. Kapag x = 5, zero ang denominator at hindi defined ang function.",
+ fix:["x ≥ 3 at x ≠ 5","Domain: [3, 5) ∪ (5, ∞)","Subukan: f(5) = √2 / 0 → hindi defined"],
+ tip:"Bilangin ang mga kondisyon sa gitna ng solusyon, tapos tingnan kung lahat ay nasa huling sagot.",
+ hint:"Dalawang kondisyon ang nakuha ko. Bilangin mo kung ilan ang natira sa huling sagot."},
+
+{id:3,subj:"gm",kind:"clean",title:"Dalawang Marble",
+ prompt:"May 3 pulang marble at 2 asul sa isang bag. Dalawang marble ang kukunin nang sunod-sunod at walang ibabalik. Ano ang probability na parehong pula?",
+ claim:"Madali lang ’to.",
+ steps:["P(unang pula) = 3/5","Pagkatapos kunin ang isa, 4 na lang ang natira at 2 ang pula: P(ikalawang pula) = 2/4","Magkasunod ang pangyayari, kaya i-multiply: 3/5 × 2/4 = 6/20","6/20 = 3/10"],
+ err:null,
+ why:{q:"Paano mo mapapatunayang tama ito?",opts:[
+   {t:"Gumamit ng ibang paraan: C(3,2) ÷ C(5,2) = 3 ÷ 10 = 3/10",ok:true},
+   {t:"Kumpiyansa ang tono ng AI, kaya tiyak na tama",ok:false},
+   {t:"Maikli ang solusyon, kaya malamang tama",ok:false}]},
+ explain:"Tama ang bawat hakbang. Napansin ng AI na bumaba ang bilang ng marble pagkatapos ng unang kuha, kaya 2/4 at hindi 3/5 ang ikalawa.",
+ fix:["Ibang paraan: C(3,2) = 3 pares na pula, C(5,2) = 10 lahat ng pares","3/10 ✓"],
+ tip:"Ang kumpiyansa ng AI ay hindi patunay. Ang patunay ay ibang paraan na nagbibigay ng parehong sagot.",
+ hint:"Pinag-isipan ko nang mabuti ang bawat hakbang. Kung nagdududa ka, subukan mong i-solve gamit ang ibang paraan."},
+
+{id:4,subj:"gm",kind:"error",title:"Ang Sagot na Hindi Totoo",
+ prompt:"Lutasin: x / (x − 3) = 3 / (x − 3) + 2",
+ claim:"Trust me. Algebra lang ’to.",
+ steps:["I-multiply ang magkabilang panig sa (x − 3): x = 3 + 2(x − 3)","Ipamahagi: x = 3 + 2x − 6, kaya x = 2x − 3","Ihiwalay ang x: x = 3","Samakatuwid, ang solusyon ay x = 3."],
+ err:3,
+ why:{q:"Ano ang hindi ginawa ng AI?",opts:[
+   {t:"Hindi sinubukan ang sagot sa orihinal na equation, kaya hindi nakita ang extraneous solution",ok:true},
+   {t:"Mali ang pag-multiply sa (x − 3)",ok:false},
+   {t:"Dapat 6 ang sagot, hindi 3",ok:false}]},
+ explain:"Kapag x = 3, nagiging 0 ang denominator ng orihinal na equation. Extraneous solution ang x = 3, kaya walang solusyon ang equation. Tama ang algebra, pero kulang ang pag-check.",
+ fix:["Subukan ang x = 3 sa orihinal: 3/(3 − 3) = 3/0","Hindi defined, kaya tinatanggihan ang x = 3","Walang solusyon ang equation"],
+ tip:"Sa rational equation, laging ibalik ang sagot sa orihinal na equation bago tanggapin.",
+ hint:"Walang mali sa algebra ko. Pero ang huling hakbang ay hindi lang tungkol sa algebra."},
+
+{id:5,subj:"pc",kind:"error",title:"Anggulo sa Unit Circle",
+ prompt:"Hanapin ang lahat ng θ sa 0 ≤ θ ≤ 2π kung 2 cos θ = √3.",
+ claim:"Memorize ko na ang unit circle.",
+ steps:["cos θ = √3/2","Ang reference angle ay π/6.","Positibo ang cosine sa Quadrant I at II, kaya θ = π/6 at θ = π − π/6 = 5π/6.","Sagot: θ = π/6, 5π/6"],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Positibo ang cosine sa Quadrant I at IV, hindi II",ok:true},
+   {t:"Hindi π/6 ang reference angle ng √3/2",ok:false},
+   {t:"Dapat sine ang ginamit, hindi cosine",ok:false}]},
+ explain:"Positibo ang cosine sa Quadrant I at IV. Ang 5π/6 ay nasa Quadrant II, kung saan negatibo ang cosine.",
+ fix:["Quadrant IV: θ = 2π − π/6 = 11π/6","Sagot: π/6 at 11π/6","Subukan: cos(5π/6) = −√3/2 ≠ √3/2"],
+ tip:"I-substitute ang sagot pabalik sa orihinal na equation. Isang minuto lang ’yon at nahuhuli agad ang sign errors.",
+ hint:"Tama ang reference angle ko. Ang tinitingnan ko ay kung saang quadrant positibo ang cosine."},
+
+{id:6,subj:"pc",kind:"error",title:"Kabuuan ng Arithmetic Series",
+ prompt:"Sa arithmetic series na a₁ = 5 at d = 3, hanapin ang kabuuan ng unang 10 terms.",
+ claim:"Formula lang, tapos na.",
+ steps:["a₁₀ = a₁ + 10d = 5 + 10(3) = 35","S₁₀ = (10/2)(a₁ + a₁₀) = 5(5 + 35)","S₁₀ = 5 × 40 = 200","Ang kabuuan ay 200."],
+ err:0,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"(n − 1)d ang gamit sa formula, hindi nd: a₁₀ = 5 + 9(3) = 32",ok:true},
+   {t:"Maling formula ang S = n/2 (a₁ + aₙ)",ok:false},
+   {t:"Dapat 3 ang a₁",ok:false}]},
+ explain:"Siyam na beses lang idinaragdag ang d mula a₁ hanggang a₁₀, hindi sampu. Kaya 32 ang a₁₀, hindi 35.",
+ fix:["a₁₀ = 5 + 9(3) = 32","S₁₀ = 5(5 + 32) = 185","Subukan: 5 + 8 + 11 + … + 32 = 185"],
+ tip:"Para sa formula na may (n − 1), subukan muna sa maliit na n. Para sa n = 2, ang a₂ ay a₁ + d, hindi a₁ + 2d.",
+ hint:"Tama ang sum formula ko. Bilangin mo kung ilang beses talaga idinaragdag ang d mula a₁ hanggang a₁₀."},
+
+{id:7,subj:"pc",kind:"clean",title:"Logarithm na May Bitag",
+ prompt:"Lutasin: log₂ x + log₂ (x − 2) = 3",
+ claim:"Na-solve ko na ang ganito dati.",
+ steps:["Pagsamahin ang mga log: log₂ [x(x − 2)] = 3","Gawing exponential: x(x − 2) = 2³ = 8","x² − 2x − 8 = 0, kaya (x − 4)(x + 2) = 0","x = 4 o x = −2. Tinatanggihan ang −2 dahil hindi defined ang log₂(−2), kaya x = 4."],
+ err:null,
+ why:{q:"Paano mo mapapatunayang tama ito?",opts:[
+   {t:"I-substitute ang x = 4: log₂4 + log₂2 = 2 + 1 = 3 ✓",ok:true},
+   {t:"Dahil ang AI ay hindi nagkakamali sa logarithm",ok:false},
+   {t:"Dahil dalawa ang sagot na lumabas",ok:false}]},
+ explain:"Tama ang buong solusyon, pati ang pagtanggi sa x = −2. Hindi defined ang logarithm ng negatibong numero, kaya extraneous ang sagot na iyon.",
+ fix:["Subukan ang x = 4: log₂4 + log₂2 = 2 + 1 = 3 ✓","Subukan ang x = −2: log₂(−2) → hindi defined"],
+ tip:"Kapag tama ang AI, mas matatag ang tiwala mo kung ikaw mismo ang nag-check, hindi dahil mukhang tama.",
+ hint:"Tinanggihan ko ang isa sa mga sagot, at may dahilan ako. Subukan mong ibalik ang x = 4 sa orihinal."},
+
+{id:8,subj:"bc",kind:"lucky",title:"Tamang Sagot, Maling Daan",
+ prompt:"Hanapin ang h′(1) kung h(x) = x² · x².",
+ claim:"Tama ang sagot ko, tingnan mo.",
+ steps:["Hatiin: f(x) = x² at g(x) = x²","Product rule: (fg)′ = f′ · g′","f′(x) = 2x at g′(x) = 2x, kaya h′(x) = 4x²","h′(1) = 4(1)² = 4"],
+ err:1,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Mali ang product rule: (fg)′ = f′g + fg′",ok:true},
+   {t:"Mali ang derivative ng x²",ok:false},
+   {t:"Hindi dapat i-substitute ang x = 1",ok:false}]},
+ explain:"Tama ang sagot na 4, pero nagkataon lang. Mali ang rule na ginamit. Ang h(x) = x⁴, kaya h′(x) = 4x³, at h′(1) = 4. Magkapareho lang ang 4x² at 4x³ kapag x = 1.",
+ fix:["Tamang rule: (fg)′ = f′g + fg′ = 2x·x² + x²·2x = 4x³","h′(1) = 4 ✓","Sa x = 2, ang rule ng AI ay 16, pero ang tama ay 32"],
+ tip:"Hindi sapat ang tamang sagot. Subukan ang parehong paraan sa ibang halaga, tulad ng x = 2, para makita kung talagang gumagana ito.",
+ hint:"Tama ang sagot ko, 4! Subukan mong gamitin ang parehong paraan kapag x = 2."},
+
+{id:9,subj:"bc",kind:"error",title:"Antiderivative",
+ prompt:"Hanapin ang ∫(3x² + 2) dx.",
+ claim:"Basic lang ’to.",
+ steps:["Hatiin ang integral: ∫3x² dx + ∫2 dx","∫3x² dx = x³ at ∫2 dx = 2","Pagsamahin at idagdag ang constant: x³ + 2 + C"],
+ err:1,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"∫2 dx = 2x, hindi 2",ok:true},
+   {t:"∫3x² dx ay dapat 3x³",ok:false},
+   {t:"Hindi dapat may + C",ok:false}]},
+ explain:"Ang integral ng constant na 2 ay 2x. Kapag nag-derive ka ng x³ + 2, 3x² lang ang lalabas at nawawala ang 2 ng orihinal.",
+ fix:["∫2 dx = 2x","Sagot: x³ + 2x + C","Subukan: (x³ + 2x + C)′ = 3x² + 2 ✓"],
+ tip:"Para sa integral, i-derive ang sagot. Kung bumalik ang orihinal na expression, tama ka.",
+ hint:"Madali lang ito. Subukan mong i-derive ang sagot ko. Tugma ba ito sa orihinal?"},
+
+{id:10,subj:"bc",kind:"error",title:"Bakod ni Mang Berting",
+ prompt:"May 40 m na bakod si Mang Berting para sa parihabang kulungan ng manok. Ano ang pinakamalaking area na makukuha niya?",
+ claim:"Calculus ito, kaya tiyak ang sagot ko.",
+ steps:["Lapad = x at haba = y. Nakapaligid ang bakod, kaya x + y = 40 at y = 40 − x","Area: A = x(40 − x) = 40x − x²","A′ = 40 − 2x = 0, kaya x = 20","y = 20, kaya A = 20 × 20 = 400 m²"],
+ err:0,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Perimeter ang bakod: 2x + 2y = 40, kaya x + y = 20, hindi 40",ok:true},
+   {t:"Hindi dapat gumamit ng derivative",ok:false},
+   {t:"Dapat A = x + y",ok:false}]},
+ explain:"Apat ang gilid ng parihaba, kaya dalawang lapad at dalawang haba ang bakod. Kalahati lang ng 40 ang x + y. Hindi rin makatwiran ang 400 m², dahil 80 m ang kailangan ng 20 m × 20 m na kulungan.",
+ fix:["2x + 2y = 40, kaya y = 20 − x","A = x(20 − x) = 20x − x², A′ = 20 − 2x = 0","x = 10, y = 10, A = 100 m²"],
+ tip:"Magtanong kung makatwiran ang sagot. Ito ang tinatawag na sanity check at madalas ito ang pinakamabilis na paraan para makahuli ng mali.",
+ hint:"Tama ang calculus ko. Pero ilang metro ng bakod ang kakailanganin ng kulungang 20 m × 20 m?"},
+
+{id:11,subj:"gm",kind:"error",title:"Survey at Score",
+ prompt:"Sa isang survey ng 30 estudyanteng gumagamit ng AI sa math, 24 ang nakakuha ng score na mahigit 75. Ano ang masasabi mula rito?",
+ claim:"Numbers don’t lie.",
+ steps:["24 sa 30 ang may score na mahigit 75.","24 ÷ 30 = 0.80, kaya 80% ng AI users ay mataas ang score.","Samakatuwid, ang paggamit ng AI ang dahilan kaya tumataas ang score ng mga estudyante."],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Walang kasamang hindi gumagamit ng AI na pagkukumparahan, at ang ugnayan ay hindi patunay ng sanhi",ok:true},
+   {t:"Mali ang 24 ÷ 30",ok:false},
+   {t:"Dapat 75% ang resulta",ok:false}]},
+ explain:"Tama ang 80%, pero walang comparison group. Baka mataas din ang score ng mga hindi gumagamit ng AI, o baka masisipag lang ang mga estudyanteng ito. Ang ugnayan ay hindi patunay ng sanhi.",
+ fix:["Kailangan: score ng mga hindi gumagamit ng AI para maikumpara","Kailangan: kontrolin ang ibang dahilan (dating grade, sipag, tutor)","Ang masasabi lang: 80% ng 30 ang mahigit 75"],
+ tip:"Kapag may nagsabing “dahil sa” ang isang resulta, itanong kung ano ang pinagkumparahan at ano pa ang maaaring dahilan.",
+ hint:"Tama ang computation ko. Ilan ang estudyanteng hindi gumagamit ng AI na kasama sa survey?"},
+
+{id:12,subj:"gm",kind:"error",title:"Diskwento sa Sapatos",
+ prompt:"Ang sapatos na ₱800 ay may 20% discount, at may karagdagang 10% off sa presyong iyon. Magkano ang final na presyo?",
+ claim:"Elementary math lang ’to.",
+ steps:["Magkasunod ang dalawang discount, kaya 20% + 10% = 30% ang kabuuan.","Discount = 30% × ₱800 = ₱240","Final na presyo = ₱800 − ₱240 = ₱560"],
+ err:0,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Ang ikalawang 10% ay sa bagong presyo, hindi sa orihinal, kaya hindi puwedeng pagsamahin",ok:true},
+   {t:"Mali ang 30% × ₱800",ok:false},
+   {t:"Dapat idagdag ang discount sa presyo",ok:false}]},
+ explain:"Ang 10% ay kinukuha sa presyong ₱640 na, hindi sa ₱800. Kaya mas maliit ang ikalawang discount kaysa sa inakala ng AI.",
+ fix:["Unang discount: 800 × 0.80 = ₱640","Ikalawa: 640 × 0.90 = ₱576","Ang tamang presyo ay ₱576, hindi ₱560"],
+ tip:"Magkakasunod na percent ay pinagpaparami (0.80 × 0.90), hindi pinagsasama.",
+ hint:"Simple lang: 20 + 10 = 30. Pero ang 10% ba ay kinukuha sa orihinal na presyo?"},
+
+{id:13,subj:"bc",kind:"clean",title:"Limit Hanggang Infinity",
+ prompt:"Hanapin ang lim (x → ∞) ng (3x² + 2x) / (5x² − 1).",
+ claim:"Ginagawa ko ’to araw-araw.",
+ steps:["Hatiin ang bawat term sa pinakamataas na power sa denominator, x².","Makukuha: (3 + 2/x) / (5 − 1/x²)","Kapag x → ∞, ang 2/x → 0 at ang 1/x² → 0.","Kaya ang limit ay 3/5."],
+ err:null,
+ why:{q:"Paano mo mapapatunayang tama ito?",opts:[
+   {t:"Subukan ang napakalaking x, tulad ng 1,000,000: lalapit ang halaga sa 0.6",ok:true},
+   {t:"Dahil may “limit” sa tanong, laging 0 ang sagot",ok:false},
+   {t:"Dahil tama ang AI sa naunang kaso",ok:false}]},
+ explain:"Tama ang paraan. Kapag pareho ang degree ng numerator at denominator, ang limit ay ratio ng leading coefficients: 3/5.",
+ fix:["Subukan: x = 1,000,000 → ≈ 0.6000002","Ratio ng leading coefficients: 3/5 = 0.6 ✓"],
+ tip:"Ang pagdududa ay mabuti, pero kailangan itong sundan ng pag-check. Kapag nakumpirma, puwede mo nang tanggapin ang sagot.",
+ hint:"Walang mapanlinlang dito. Subukan mong ilagay ang napakalaking numero sa x at tingnan kung saan lumalapit ang halaga."}
+,
+{id:14,subj:"gm",kind:"error",title:"Presyo ng Bigas",
+ prompt:"Tumaas ang presyo ng bigas mula ₱50 hanggang ₱60 kada kilo. Ilang porsiyento ang pagtaas?",
+ claim:"Percent lang ’to, madali.",
+ steps:["Pagtaas = 60 − 50 = 10","Percent na pagtaas = 10 ÷ 60 × 100 = 16.67%","Samakatuwid, tumaas ng mga 16.7% ang presyo."],
+ err:1,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Ang orihinal na presyo (₱50) ang batayan: 10 ÷ 50 = 20%",ok:true},
+   {t:"Dapat i-multiply ang 10 at 100, hindi hatiin",ok:false},
+   {t:"Mali ang pagbawas ng 60 − 50",ok:false}]},
+ explain:"Laging ang orihinal na halaga ang batayan ng percent change. Ang ₱60 ay ang bagong presyo, kaya mas maliit ang lumabas na porsiyento.",
+ fix:["10 ÷ 50 × 100 = 20%","Subukan: 20% ng 50 = 10, at 50 + 10 = 60 ✓"],
+ tip:"Para sa percent change, ihati ang pagbabago sa orihinal na halaga, hindi sa bago.",
+ hint:"Tama ang pagbawas ko. Pag-isipan mo kung aling presyo ang dapat pagbatayan."},
+
+{id:15,subj:"gm",kind:"error",title:"Baligtad na Function",
+ prompt:"Hanapin ang f⁻¹(x) kung f(x) = 3x − 6.",
+ claim:"Inverse? Nakapikit ko ’yan.",
+ steps:["Isulat bilang y = 3x − 6","Palitan ang x at y: x = 3y − 6","Lutasin para sa y: 3y = x − 6, kaya y = (x − 6)/3","Samakatuwid, f⁻¹(x) = (x − 6)/3"],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Dapat 3y = x + 6, dahil idinadagdag ang 6 sa magkabilang panig",ok:true},
+   {t:"Hindi dapat palitan ang x at y",ok:false},
+   {t:"Dapat y = 3(x − 6)",ok:false}]},
+ explain:"Nagkamali ng sign ang AI nang ilipat ang −6. Kapag may −6 sa isang panig, +6 ang idinadagdag sa kabila.",
+ fix:["3y = x + 6, kaya y = (x + 6)/3","f⁻¹(x) = (x + 6)/3","Subukan: f(f⁻¹(x)) = 3 · (x + 6)/3 − 6 = x ✓"],
+ tip:"Para sa inverse, subukan ang f(f⁻¹(x)). Dapat bumalik ang x.",
+ hint:"Tama ang pagpapalit ko ng x at y. Tingnan mo ang sign nang ilipat ko ang numero."},
+
+{id:16,subj:"gm",kind:"error",title:"Hari o Puso",
+ prompt:"Isang baraha ang bubunutin mula sa 52-card deck. Ano ang probability na ito ay Hari o Puso?",
+ claim:"Pagdaragdag lang ’yan.",
+ steps:["May 4 na Hari sa 52 na baraha: 4/52","May 13 na Puso sa 52: 13/52","I-add ang dalawa: 4/52 + 13/52 = 17/52"],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Dalawang beses nabilang ang Hari ng Puso, kaya dapat ibawas ang 1/52",ok:true},
+   {t:"Dapat i-multiply ang 4/52 at 13/52",ok:false},
+   {t:"Mali ang bilang ng Puso",ok:false}]},
+ explain:"Kasama ang Hari ng Puso sa dalawang grupo, kaya nadoble ang bilang nito.",
+ fix:["P(Hari o Puso) = 4/52 + 13/52 − 1/52 = 16/52 = 4/13","Direktang bilang: 13 Puso + 3 ibang Hari = 16 sa 52 ✓"],
+ tip:"Kapag “o” ang tanong at puwedeng magsapaw ang dalawang grupo, ibawas ang overlap.",
+ hint:"Tama ang bilang ko ng Hari at Puso. May baraha bang kabilang sa dalawang grupo?"},
+
+{id:17,subj:"gm",kind:"error",title:"Dagdag na Score",
+ prompt:"Ang mean ng apat na score na 80, 85, 90, at 95 ay 87.5. Kapag idinagdag ang score na 60, ano ang bagong mean?",
+ claim:"Average ng average. Simple.",
+ steps:["Dating mean = (80 + 85 + 90 + 95) ÷ 4 = 87.5","Bagong mean = (87.5 + 60) ÷ 2 = 73.75","Kaya ang bagong mean ay 73.75"],
+ err:1,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Dapat gamitin ang kabuuan ng lahat ng score at hatiin sa 5, hindi ang average ng 87.5 at 60",ok:true},
+   {t:"Dapat 3 ang pinaghahatian",ok:false},
+   {t:"Dapat idagdag ang 60 sa 87.5 nang hindi hinahati",ok:false}]},
+ explain:"Hindi pantay ang bigat ng 87.5 at 60. Ang 87.5 ay kumakatawan sa apat na score, ang 60 ay isa lang.",
+ fix:["Kabuuan = 350 + 60 = 410","Bagong mean = 410 ÷ 5 = 82","Makatwiran: bumaba mula 87.5, pero hindi hanggang 73.75"],
+ tip:"Huwag mag-average ng mga average maliban kung pantay ang bilang ng data sa bawat isa.",
+ hint:"Tama ang dating mean ko. Ilang score ang kinakatawan ng 87.5?"},
+
+{id:18,subj:"pc",kind:"error",title:"Negatibong Product",
+ prompt:"Lutasin: x² − 5x + 6 < 0",
+ claim:"Quadratic inequality? Isang hakbang lang.",
+ steps:["I-factor: (x − 2)(x − 3) < 0","Ang mga zero ay x = 2 at x = 3","Negatibo ang product sa labas ng dalawang zero, kaya x < 2 o x > 3"],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Positibo ang product sa labas ng mga zero; negatibo ito sa pagitan ng 2 at 3",ok:true},
+   {t:"Mali ang pag-factor sa unang hakbang",ok:false},
+   {t:"Dapat x ≤ 2 o x ≥ 3",ok:false}]},
+ explain:"Kapag sinubukan ang x = 0, (−2)(−3) = 6 na positibo, kaya hindi ito sagot. Negatibo ang product sa pagitan ng dalawang zero.",
+ fix:["Subukan ang x = 0: (−2)(−3) = 6 > 0, hindi sagot","Subukan ang x = 2.5: (0.5)(−0.5) = −0.25 < 0 ✓","Sagot: 2 < x < 3"],
+ tip:"Sa inequality, subukan ang isang test number sa bawat interval.",
+ hint:"Tama ang pag-factor ko at ang mga zero. Subukan mong ilagay ang x = 0 sa (x − 2)(x − 3)."},
+
+{id:19,subj:"pc",kind:"clean",title:"Kabuuan ng Geometric Series",
+ prompt:"Hanapin ang kabuuan ng unang 4 na term ng 3, 6, 12, 24, …",
+ claim:"Formula ito, siguradong tama.",
+ steps:["Ang common ratio ay r = 6 ÷ 3 = 2","Gamitin ang S = a(rⁿ − 1)/(r − 1) na may a = 3, r = 2, n = 4","S = 3(2⁴ − 1)/(2 − 1) = 3(15)/1","S = 45"],
+ err:null,
+ why:{q:"Paano mo mapapatunayang tama ito?",opts:[
+   {t:"Idagdag nang direkta: 3 + 6 + 12 + 24 = 45",ok:true},
+   {t:"Dahil may formula, hindi na kailangang i-check",ok:false},
+   {t:"Dahil malaki ang 45, mukhang tama",ok:false}]},
+ explain:"Tama ang ratio, ang formula, at ang aritmetika.",
+ fix:["Direktang pagdaragdag: 3 + 6 = 9, 9 + 12 = 21, 21 + 24 = 45 ✓"],
+ tip:"Kung kakaunti ang term, puwedeng idagdag nang direkta para i-check ang formula.",
+ hint:"Maliit lang ang bilang ng term. Subukan mong idagdag nang direkta."},
+
+{id:20,subj:"pc",kind:"error",title:"Bilog na Nakatago",
+ prompt:"Hanapin ang center at radius ng bilog na x² + y² − 6x + 4y − 3 = 0.",
+ claim:"Complete the square lang ’yan.",
+ steps:["Pagsama-samahin: (x² − 6x) + (y² + 4y) = 3","Idagdag ang 3 at 2 sa magkabilang panig: (x − 3)² + (y + 2)² = 3 + 3 + 2 = 8","Center (3, −2) at radius = √8 ≈ 2.83"],
+ err:1,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Dapat idagdag ang parisukat ng kalahati ng coefficient: 3² = 9 at 2² = 4",ok:true},
+   {t:"Mali ang paglipat ng −3 sa kanan",ok:false},
+   {t:"Dapat (x + 3)² ang gamitin",ok:false}]},
+ explain:"Sa completing the square, idinadagdag ang parisukat ng kalahati ng coefficient (3² at 2²), hindi ang kalahati mismo.",
+ fix:["(x − 3)² + (y + 2)² = 3 + 9 + 4 = 16","Center (3, −2), radius = 4","Subukan ang (7, −2): 49 + 4 − 42 − 8 − 3 = 0 ✓"],
+ tip:"Para sa bilog, subukan ang isang punto sa gilid: center + radius.",
+ hint:"Tama ang center ko. Tingnan mo kung ano talaga ang idinagdag ko sa kanang panig."},
+
+{id:21,subj:"bc",kind:"error",title:"Chain Rule",
+ prompt:"Hanapin ang derivative ng y = (2x + 1)³.",
+ claim:"Power rule ’yan, tapos na.",
+ steps:["Hayaang u = 2x + 1, kaya y = u³","dy/du = 3u² = 3(2x + 1)²","Samakatuwid, y′ = 3(2x + 1)²"],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Kulang ang du/dx = 2 ng chain rule: y′ = 3u² · 2",ok:true},
+   {t:"Mali ang power rule sa u³",ok:false},
+   {t:"Dapat 3(2x + 1)³ ang sagot",ok:false}]},
+ explain:"Nakalimutan ng AI i-multiply ang derivative ng loob (du/dx = 2). Kalahati lang ng sagot ang nakuha.",
+ fix:["dy/dx = (dy/du)(du/dx) = 3u² · 2","y′ = 6(2x + 1)²","Subukan: sa x = 0, ang slope ng (2x + 1)³ ay 6, hindi 3"],
+ tip:"Kapag may function sa loob ng function, i-multiply ang derivative ng loob.",
+ hint:"Tama ang power rule ko. Ilang layer ba ang function na ito?"},
+
+{id:22,subj:"bc",kind:"error",title:"Minimum o Maximum",
+ prompt:"Hanapin ang local minimum ng f(x) = x³ − 3x.",
+ claim:"Second derivative test. Madali.",
+ steps:["f′(x) = 3x² − 3 = 0, kaya x = 1 o x = −1","f″(x) = 6x, kaya f″(−1) = −6, na negatibo","Negatibo ang f″, kaya may minimum sa x = −1","f(−1) = −1 + 3 = 2, kaya ang local minimum ay 2"],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Ang negatibong f″ ay nangangahulugang concave down, kaya maximum ito, hindi minimum",ok:true},
+   {t:"Dapat f′ ang tinitingnan, hindi f″",ok:false},
+   {t:"Dapat zero ang f″",ok:false}]},
+ explain:"Kapag f″ < 0, local maximum ang punto. Ang x = −1 ay local max (2). Ang local min ay nasa x = 1 kung saan f″(1) = 6 > 0.",
+ fix:["f″(1) = 6 > 0, kaya local minimum sa x = 1","f(1) = 1 − 3 = −2","Ang x = −1 ay local maximum na may halagang 2"],
+ tip:"Positibong f″ = minimum (parang mangkok). Negatibong f″ = maximum.",
+ hint:"Tama ang mga critical point ko. Ano ang ibig sabihin ng negatibong f″?"},
+
+{id:23,subj:"bc",kind:"clean",title:"Area sa Ilalim ng Linya",
+ prompt:"Hanapin ang ∫ mula 0 hanggang 2 ng (x + 1) dx.",
+ claim:"Mabilis lang ’to.",
+ steps:["Antiderivative: x²/2 + x","Sa x = 2: 2²/2 + 2 = 2 + 2 = 4","Sa x = 0: 0","Sagot: 4 − 0 = 4"],
+ err:null,
+ why:{q:"Paano mo mapapatunayang tama ito?",opts:[
+   {t:"Gamitin ang geometry: trapezoid na may taas na 1 at 3 at lapad na 2, area = (1 + 3)/2 × 2 = 4",ok:true},
+   {t:"Dahil dalawa ang limit, dapat doble ang sagot",ok:false},
+   {t:"Dahil 0 ang lower limit, 0 ang sagot",ok:false}]},
+ explain:"Tama ang antiderivative at ang pag-evaluate. Ang definite integral ay F(b) − F(a).",
+ fix:["Geometry: trapezoid na may taas na 1 at 3, lapad 2","Area = (1 + 3)/2 × 2 = 4 ✓"],
+ tip:"Para sa linear function, puwedeng i-check ang integral gamit ang area ng hugis.",
+ hint:"Ang graph ng y = x + 1 ay tuwid na linya. Anong hugis ang nabubuo sa ilalim nito?"},
+
+{id:24,subj:"bc",kind:"error",title:"Tangent Line",
+ prompt:"Hanapin ang equation ng tangent line sa y = x² sa x = 3.",
+ claim:"Slope lang ang kailangan.",
+ steps:["y′ = 2x","Slope sa x = 3: m = 2(3) = 6","Equation: y = 6x + 9, dahil 9 ang y sa x = 3"],
+ err:2,
+ why:{q:"Ano ang mali sa hakbang na pinili mo?",opts:[
+   {t:"Dapat point-slope: y − 9 = 6(x − 3), kaya y = 6x − 9. Ang 9 ay y-value, hindi y-intercept",ok:true},
+   {t:"Mali ang slope na 6",ok:false},
+   {t:"Dapat y′ = x²",ok:false}]},
+ explain:"Ang 9 ang y-value sa x = 3, hindi ang y-intercept. Hindi dumadaan ang y = 6x + 9 sa (3, 9), dahil 6(3) + 9 = 27.",
+ fix:["y − 9 = 6(x − 3)","y = 6x − 9","Subukan: sa x = 3, 6(3) − 9 = 9 ✓"],
+ tip:"Subukan kung dumadaan ang linya sa punto ng tangency.",
+ hint:"Tama ang slope ko. Subukan mong ilagay ang x = 3 sa equation ko."}
+];
+
+/* ---------- Mabilisang Hatol: [sinabi ng AI, tama?, paliwanag] ---------- */
+var BL=[
+["(a + b)² = a² + b²",false,"Kulang ang 2ab: (a + b)² = a² + 2ab + b²."],
+["√(x²) = x para sa lahat ng x",false,"√(x²) = |x|. Kapag x = −3, √9 = 3, hindi −3."],
+["Kung f(x) = 2x + 1, f(3) = 7",true,"2(3) + 1 = 7."],
+["Ang 20% ng 50 ay 10",true,"0.20 × 50 = 10."],
+["Ang pagtaas ng 50% at pagbaba ng 50% ay bumabalik sa orihinal",false,"100 → 150 → 75. Magkaiba ang batayan ng dalawang percent."],
+["Ang mean ng 2, 4, at 9 ay 5",true,"(2 + 4 + 9) ÷ 3 = 15 ÷ 3 = 5."],
+["Ang median ng 3, 9, 5, at 1 ay 5",false,"Pagkaayos: 1, 3, 5, 9. Ang median ay (3 + 5) ÷ 2 = 4."],
+["Ang simple interest ng ₱5,000 sa 4% sa loob ng 3 taon ay ₱600",true,"5,000 × 0.04 × 3 = 600."],
+["Ang inverse ng f(x) = x + 5 ay f⁻¹(x) = x − 5",true,"Kabaligtaran ng pagdaragdag ang pagbabawas."],
+["Ang domain ng f(x) = 1/x ay lahat ng real number",false,"Hindi defined ang 1/0, kaya x ≠ 0."],
+["Ang x² = 9 ay may isang solusyon lang: x = 3",false,"Dalawa ang solusyon: x = 3 at x = −3."],
+["Sa karaniwang die na may 6 na mukha, ang probability na makakuha ng 7 ay 0",true,"Hanggang 6 lang ang numero ng karaniwang die."],
+["Sa pagtapon ng dalawang barya, ang probability ng dalawang heads ay 1/4",true,"1/2 × 1/2 = 1/4."],
+["Ang 0.5% ay katumbas ng 0.5",false,"0.5% = 0.5 ÷ 100 = 0.005."],
+["Kapag 6 sa 10 estudyanteng gumagamit ng AI ay mataas ang grade, napatunayang AI ang dahilan",false,"Ang ugnayan ay hindi patunay ng sanhi. Kailangan ng comparison group."],
+["sin²θ + cos²θ = 1",true,"Ito ang Pythagorean identity."],
+["log(a + b) = log a + log b",false,"Ang log ay naghihiwalay ng product, hindi sum: log(ab) = log a + log b."],
+["log₂ 8 = 3",true,"2³ = 8."],
+["Ang kabuuan ng unang 5 positive integer ay 15",true,"1 + 2 + 3 + 4 + 5 = 15."],
+["Ang vertex ng y = (x − 2)² + 3 ay (−2, 3)",false,"Ang vertex ay (2, 3). Kabaligtaran ng sign sa loob ng panaklong ang x."],
+["cos π = −1",true,"Sa 180°, ang cosine ay −1."],
+["Ang 2⁻¹ ay −2",false,"Ang negatibong exponent ay reciprocal: 2⁻¹ = 1/2."],
+["Ang sequence na 3, 6, 12 ay geometric na may common ratio na 2",true,"6 ÷ 3 = 2 at 12 ÷ 6 = 2."],
+["Ang y = 2ˣ ay laging positibo",true,"Walang x na gagawing zero o negatibo ang 2ˣ."],
+["(x − 1)² = x² − 1",false,"(x − 1)² = x² − 2x + 1. Ang (x − 1)(x + 1) ang x² − 1."],
+["Ang 180° ay katumbas ng π radians",true,"Kalahating ikot ito."],
+["tan 45° = 1",true,"Magkapareho ang sin 45° at cos 45°."],
+["Ang derivative ng x³ ay 3x²",true,"Power rule: bawasan ng 1 ang exponent at i-multiply."],
+["Ang derivative ng constant na 7 ay 7",false,"Ang derivative ng constant ay 0."],
+["∫ 2x dx = x² + C",true,"Ang derivative ng x² + C ay 2x."],
+["Ang derivative ng sin x ay −cos x",false,"Ang derivative ng sin x ay cos x. Ang cos x ang may negatibong derivative."],
+["Ang limit ng (sin x)/x kapag x → 0 ay 1",true,"Kilalang limit ito."],
+["Kapag f′(x) = 0, laging may maximum o minimum sa x na iyon",false,"Halimbawa, f(x) = x³: f′(0) = 0 pero walang max o min sa x = 0."],
+["Ang derivative ng eˣ ay eˣ",true,"Natatanging katangian ng eˣ."],
+["Ang limit ng (x² − 4)/(x − 2) kapag x → 2 ay 4",true,"(x − 2)(x + 2)/(x − 2) = x + 2, kaya 4."],
+["Ang derivative ng 5x ay 5x",false,"Ang derivative ng 5x ay 5."],
+["Kung f′(x) > 0 sa isang interval, tumataas ang f sa interval na iyon",true,"Positibong slope ang ibig sabihin ng pagtaas."],
+["∫ x² dx = x³ + C",false,"Dapat x³/3 + C. Subukang i-derive ang x³."],
+["Ang derivative ng 1/x ay ln x",false,"Ang derivative ng 1/x ay −1/x². Ang ln x ay antiderivative ng 1/x."],
+["Ang area sa ilalim ng y = 3 mula x = 0 hanggang x = 4 ay 12",true,"Parihaba ito na 4 × 3 = 12."]
+];
+
+/* ---------- Prompt Lab: opts[0]=pinakamahusay, [1]=pasibo, [2]=pangsagot ---------- */
+var TAGS=["Pang-unawa","Pasibo","Pangsagot"];
+var TAGFB=["Ikaw pa rin ang nag-iisip. Humihingi ka ng paliwanag, hint, o pagsusuri.","May natututunan ka, pero pinapayagan mong ang AI ang gumawa ng karamihan ng pag-iisip.","Ang AI ang gagawa ng trabaho mo. Mabilis ito, pero wala kang natututunan at hindi mo mabe-verify ang sagot."];
+var LAB=[
+{s:"Hindi mo maintindihan kung paano i-factor ang x² + 5x + 6.",
+ o:["Ipaliwanag mo ang mga hakbang sa pag-factor ng trinomial, tapos bigyan mo ako ng isa pang halimbawa para subukan ko.","I-factor mo ito at ipakita ang mga hakbang.","Factor x² + 5x + 6. Sagot lang."],
+ why:"May paliwanag at may sarili kang pagsasanay pagkatapos."},
+{s:"Tapos mo nang solusyunan ang isang problema at gusto mong i-check ito.",
+ o:["Ito ang solusyon ko: [solusyon]. Alin ang may mali? Huwag mo munang ibigay ang buong sagot.","Tama ba ang sagot ko? Oo o hindi lang.","I-solve mo ito at palitan mo na ang solusyon ko."],
+ why:"Ikaw ang may gawa ng solusyon, at ang AI ay tagasuri lang."},
+{s:"Na-stuck ka sa ikatlong hakbang ng isang integral problem.",
+ o:["Bigyan mo ako ng hint para sa susunod na hakbang, hindi ang buong solusyon.","Ipakita mo ang hakbang 3 hanggang dulo.","Ibigay mo na ang final na sagot."],
+ why:"Hint lang ang hinihingi mo, kaya ikaw pa rin ang magtatapos ng problema."},
+{s:"May quiz ka bukas sa limits.",
+ o:["Bigyan mo ako ng 5 magkakaibang problema sa limits para magpraktis, at i-check mo ang sagot ko pagkatapos.","Ibuod mo ang lahat ng limit rules.","Isulat mo ang mga posibleng tanong sa quiz at ang mga sagot para kopyahin ko."],
+ why:"Pagpraktis ang pinakamabisang paghahanda, at may feedback ka pagkatapos."},
+{s:"May sagot ka mula sa AI pero may duda ka kung tama ito.",
+ o:["Paano ko ma-verify ang sagot na ito gamit ang ibang paraan?","Sigurado ka ba?","Palitan mo ang pagkakasulat nito para hindi mahalatang galing sa AI."],
+ why:"Natututo kang mag-verify, at hindi ka umaasa sa kumpiyansa ng AI."},
+{s:"Nalilito ka sa pagkakaiba ng permutation at combination.",
+ o:["Ipaliwanag mo ang pagkakaiba gamit ang pila at komite, tapos bigyan mo ako ng tatlong tanong para malaman kung alin ang gagamitin.","Ano ang formula ng permutation at combination?","Ibigay mo ang sagot sa #1 hanggang #10 ng worksheet ko."],
+ why:"Konsepto ang inuuna bago ang formula, at may pagsubok sa pag-unawa."},
+{s:"Sampung minuto na lang bago ang deadline at hindi mo pa nasisimulan ang assignment.",
+ o:["Ipaliwanag mo sa tatlong pangungusap ang pangunahing ideya, tapos hayaan mo akong subukan ang problema bago mo i-check.","Ibigay mo ang buod ng aralin.","Gawin mo na ang buong assignment ko."],
+ why:"Kahit nagmamadali, ikaw pa rin ang gagawa ng problema."},
+{s:"Gusto mong malaman kung bakit gumagana ang quadratic formula.",
+ o:["Ipakita mo kung paano nabuo ang quadratic formula mula sa completing the square, hakbang-hakbang.","Ano ang quadratic formula?","I-solve mo ang 20 quadratic equation na ito at ibigay ang mga sagot."],
+ why:"Hinihingi mo ang dahilan, hindi lang ang resulta."},
+{s:"Magkaiba ang sagot mo at ang sagot ng AI sa parehong problema.",
+ o:["Narito ang solusyon ko at ang sa iyo. Saan tayo nagkaiba at sino ang tama? Ipaliwanag nang hakbang-hakbang.","Tama ba ang sagot mo?","Susundin ko na lang ang sagot mo."],
+ why:"Inihahambing mo ang dalawang solusyon, kaya may matututunan ka sa pagkakaiba."},
+{s:"Gusto mong magpraktis sa trigonometric identities.",
+ o:["Bigyan mo ako ng identity na patutunayan ko. Ipapakita ko ang hakbang ko at i-check mo kung tama.","Ipakita mo ang patunay ng sin²θ + cos²θ = 1.","Patunayan mo ang lahat ng identity sa module ko, isusulat ko na lang."],
+ why:"Ikaw ang gagawa ng patunay, at ang AI ang magbibigay ng feedback."},
+{s:"May group project kayo sa statistics at kailangan mong i-interpret ang mean at standard deviation.",
+ o:["Ipaliwanag mo kung ano ang ibig sabihin ng mean at SD. Ito ang interpretasyon ko: [interpretasyon]. Tama ba at ano ang kulang?","Isulat mo ang interpretasyon ng data na ito.","Gawin mo na ang buong report namin."],
+ why:"Sinusubukan mo muna ang sarili mong interpretasyon bago mag-check."},
+{s:"Gusto mong pag-aralan ang limits bago pa ito ituro ng guro.",
+ o:["Ipaliwanag mo ang konsepto ng limit gamit ang simpleng halimbawa, tapos tanungin mo ako para malaman kung naintindihan ko.","Magbigay ng listahan ng mga formula ng limits.","Bigyan mo ako ng sagot sa chapter test para hindi ko na ito pag-aralan."],
+ why:"May paliwanag at may pagsusuri kung naintindihan mo."}
+];
+
+var DECK_SIZE=10, MAXPTS=15, HINT_COST=3, BLITZ_TIME=60, LAB_N=8;
+
+/* ---------- helpers ---------- */
+function h(tag,attrs){
+  var el=document.createElement(tag);
+  if(attrs){ for(var k in attrs){ var v=attrs[k];
+    if(v===null||v===undefined||v===false) continue;
+    if(k==="class") el.className=v;
+    else if(k==="text") el.textContent=v;
+    else if(k.slice(0,2)==="on") el.addEventListener(k.slice(2),v);
+    else if(k==="html") el.innerHTML=v;
+    else el.setAttribute(k,v===true?"":v);
+  }}
+  for(var i=2;i<arguments.length;i++){
+    var c=arguments[i]; if(c===null||c===undefined||c===false) continue;
+    if(Array.isArray(c)) c.forEach(function(x){ if(x) el.appendChild(typeof x==="string"?document.createTextNode(x):x); });
+    else el.appendChild(typeof c==="string"?document.createTextNode(c):c);
+  }
+  return el;
+}
+function svg(inner,cls){ var s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); if(cls) s.setAttribute("class",cls); s.innerHTML=inner; return s; }
+var ICON={
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  cross:'<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  warn:'<path d="M12 5v9M12 18.5v.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  ai:'<rect x="3" y="6" width="18" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12.5" r="1.6" fill="currentColor"/><circle cx="15" cy="12.5" r="1.6" fill="currentColor"/><path d="M12 6V3M9 3h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2"/>',
+  gavel:'<g transform="rotate(-35 12 11)"><rect x="3" y="4" width="14" height="6.5" rx="1.8" fill="currentColor"/><rect x="9.2" y="10.5" width="2.8" height="9.5" rx="1.4" fill="currentColor"/></g><rect x="2.5" y="20.5" width="13" height="2.5" rx="1.2" fill="currentColor" opacity=".55"/>'
+};
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function store(k,v){ try{ if(v===undefined) return window.localStorage.getItem(k); window.localStorage.setItem(k,v); }catch(e){ return null; } }
+var app=document.getElementById("app");
+
+/* ---------- persistence + badges ---------- */
+var P={games:0,best:{cases:0,blitz:0,lab:0},badges:{},subj:{}};
+(function(){ try{ var r=window.localStorage.getItem("mathcourt-v2"); if(r){ var o=JSON.parse(r); if(o&&typeof o==="object"){ P.games=o.games|0; P.best=Object.assign(P.best,o.best||{}); P.badges=o.badges||{}; P.subj=o.subj||{}; } } }catch(e){} })();
+function saveP(){ try{ window.localStorage.setItem("mathcourt-v2",JSON.stringify(P)); }catch(e){} }
+var BADGES=[
+ {id:"first",n:"Unang Hatol",d:"Tapusin ang kahit anong laro."},
+ {id:"sharp",n:"Matalas na Mata",d:"5 sunod na tamang hatol sa Paglilitis."},
+ {id:"perfect",n:"Walang Nakalusot",d:"Tamang hatol sa lahat ng kaso sa isang laro."},
+ {id:"chief",n:"Punong Hukom",d:"85% pataas sa Paglilitis."},
+ {id:"solo",n:"Solo Flight",d:"65% pataas sa Paglilitis nang walang hint."},
+ {id:"three",n:"Tatlong Subject",d:"Maglaro ng Paglilitis sa Gen Math, Pre-Cal at Basic Cal."},
+ {id:"fast",n:"Mabilis na Kamay",d:"15 tamang sagot sa Mabilisang Hatol."},
+ {id:"prompt",n:"Prompt Master",d:"85% pataas sa Prompt Lab."},
+ {id:"reg",n:"Regular sa Korte",d:"Tapusin ang 10 laro."}
+];
+function award(ctx){
+  var got=[];
+  function g(id){ if(!P.badges[id]){ P.badges[id]=1; got.push(BADGES.filter(function(b){return b.id===id;})[0].n); } }
+  P.games++; g("first"); if(P.games>=10) g("reg");
+  if(ctx.mode==="cases"){
+    P.best.cases=Math.max(P.best.cases,Math.round(ctx.pct*100));
+    if(ctx.streak>=5) g("sharp");
+    if(ctx.perfect) g("perfect");
+    if(ctx.pct>=.85) g("chief");
+    if(!ctx.hints && ctx.pct>=.65) g("solo");
+    if(ctx.filter!=="all") P.subj[ctx.filter]=1;
+    if(P.subj.gm&&P.subj.pc&&P.subj.bc) g("three");
+  } else if(ctx.mode==="blitz"){
+    P.best.blitz=Math.max(P.best.blitz,ctx.correct);
+    if(ctx.correct>=15) g("fast");
+  } else if(ctx.mode==="lab"){
+    P.best.lab=Math.max(P.best.lab,ctx.score);
+    if(ctx.pct>=.85) g("prompt");
+  }
+  saveP(); return got;
+}
+
+/* ---------- state ---------- */
+var S={ page:"laro", view:"home", filter:"all", deck:[], i:0, score:0, streak:0, best:0, results:[], cur:null, rating:{a:0,b:0,c:0}, code:"", bl:null, lab:null, newBadges:[] };
+var blTimer=null;
+function resetRating(){ S.rating={a:0,b:0,c:0}; S.code=""; S.newBadges=[]; }
+function stopTimer(){ if(blTimer){ clearInterval(blTimer); blTimer=null; } if(S.bl&&S.bl.adv){ clearTimeout(S.bl.adv); S.bl.adv=null; } }
+function goHome(){ stopTimer(); S.view="home"; render(); top(); }
+
+function newDeck(f){
+  var pool=CASES.filter(function(c){ return f==="all"||c.subj===f; });
+  var n=Math.min(DECK_SIZE,pool.length), d, tries=0;
+  do{
+    d=shuffle(pool).slice(0,n); tries++;
+    var nonErr=d.filter(function(c){return c.kind!=="error";}).length;
+    var subs={}; d.forEach(function(c){subs[c.subj]=1;});
+    if(f==="all"){ if(nonErr>=3 && Object.keys(subs).length===3) break; }
+    else if(nonErr>=1) break;
+  }while(tries<120);
+  return d;
+}
+function startGame(){
+  stopTimer(); resetRating();
+  S.deck=newDeck(S.filter); S.i=0; S.score=0; S.streak=0; S.best=0; S.results=[];
+  S.cur=freshCur(); S.view="case"; render(); top();
+}
+function freshCur(){ return {sel:null,judged:false,stepOk:null,hint:false,whyShown:false,whyPick:null,whyOk:null,done:false,points:0}; }
+
+/* ---------- routing ---------- */
+function route(){
+  var hsh=(location.hash||"#laro").replace("#","");
+  if(["laro","gabay","tungkol","ibahagi"].indexOf(hsh)<0) hsh="laro";
+  if(S.page!==hsh && S.view==="blitz"){ stopTimer(); S.view="home"; }
+  S.page=hsh;
+  document.querySelectorAll("[data-nav]").forEach(function(a){ if(a.getAttribute("data-nav")===hsh) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  render(); top();
+}
+window.addEventListener("hashchange",route);
+
+function render(){
+  app.textContent="";
+  if(S.page==="gabay") app.appendChild(viewGabay());
+  else if(S.page==="tungkol") app.appendChild(viewTungkol());
+  else if(S.page==="ibahagi") app.appendChild(viewIbahagi());
+  else if(S.view==="case") app.appendChild(viewCase());
+  else if(S.view==="result") app.appendChild(viewResult());
+  else if(S.view==="blitz") app.appendChild(viewBlitz());
+  else if(S.view==="blresult") app.appendChild(viewBlResult());
+  else if(S.view==="lab") app.appendChild(viewLab());
+  else if(S.view==="labresult") app.appendChild(viewLabResult());
+  else app.appendChild(viewHome());
+}
+function top(){ try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ---------- HOME ---------- */
+function bestLine(){
+  var bits=[];
+  if(P.best.cases) bits.push("Paglilitis "+P.best.cases+"%");
+  if(P.best.blitz) bits.push("Mabilisang Hatol "+P.best.blitz+" tama");
+  if(P.best.lab) bits.push("Prompt Lab "+P.best.lab+"/"+(LAB_N*10));
+  return bits.length?"Pinakamataas mo: "+bits.join(" · "):null;
+}
+function segFilter(){
+  var wrap=h("div",{class:"seg",role:"group","aria-label":"Piliin ang subject"});
+  var counts={all:CASES.length};
+  CASES.forEach(function(c){ counts[c.subj]=(counts[c.subj]||0)+1; });
+  [["all","Lahat"],["gm","Gen Math"],["pc","Pre-Cal"],["bc","Basic Cal"]].forEach(function(x){
+    wrap.appendChild(h("button",{type:"button","aria-pressed":S.filter===x[0]?"true":"false","data-f":x[0],onclick:function(){ S.filter=x[0]; render(); },text:x[1]+" ("+counts[x[0]]+")"}));
+  });
+  return wrap;
+}
+function viewHome(){
+  var mock=h("div",{class:"evidence","aria-label":"Halimbawa ng testimonya ng AI na may mali"},
+    h("div",{class:"ev-head"},svg(ICON.ai),"Testimonya ng AI",h("em",{text:"“Sigurado ako.”"})),
+    h("div",{class:"ev-body"},
+      h("div",{class:"ev-line"},h("i",{text:"1"}),h("span",{text:"A = P(1 + r)ᵗ"})),
+      h("div",{class:"ev-line"},h("i",{text:"2"}),h("span",{text:"A = 10,000(1.06)²"})),
+      h("div",{class:"ev-line wrong"},h("i",{text:"3"}),h("span",{text:"(1.06)² = 1.12"}),h("span",{class:"stamp",text:"OBJECTION!"})),
+      h("div",{class:"ev-line"},h("i",{text:"4"}),h("span",{text:"A = ₱11,200"}))
+    )
+  );
+  var bl=bestLine();
+  var modes=h("section",{class:"modes",id:"modes"},
+    h("h2",{text:"Pumili ng laro"}),
+    h("div",{class:"mode"},
+      h("div",{class:"top"},h("div",null,h("p",{class:"kick",text:"Pangunahin"}),h("h3",{text:"Paglilitis"})),
+        h("button",{class:"btn btn-primary",type:"button",id:"m-cases",onclick:startGame,text:"Simulan"})),
+      h("p",{text:"10 kaso na random mula sa "+CASES.length+". Hanapin ang hakbang na may mali sa solusyon ng AI at ipaliwanag kung bakit."}),
+      segFilter()),
+    h("div",{class:"mode"},
+      h("div",{class:"top"},h("div",null,h("p",{class:"kick",text:"60 segundo"}),h("h3",{text:"Mabilisang Hatol"})),
+        h("button",{class:"btn btn-primary",type:"button",id:"m-blitz",onclick:startBlitz,text:"Simulan"})),
+      h("p",{text:"Sinabi ng AI, tama o mali? Sagutin ang pinakamarami na kaya mo bago maubos ang oras. May "+BL.length+" na pahayag sa Gen Math, Pre-Cal at Basic Cal."})),
+    h("div",{class:"mode"},
+      h("div",{class:"top"},h("div",null,h("p",{class:"kick",text:"Gamit ng AI"}),h("h3",{text:"Prompt Lab"})),
+        h("button",{class:"btn btn-primary",type:"button",id:"m-lab",onclick:startLab,text:"Simulan"})),
+      h("p",{text:LAB_N+" sitwasyon sa pag-aaral ng math. Piliin ang prompt na tutulong sa iyong umunawa, hindi lang kumopya."})));
+  var badges=h("section",{class:"modes"},h("h2",{text:"Mga Badge"}),
+    h("p",{class:"small",text:"Nakukuha habang naglalaro. Nakatago sa device mo ang progreso."}),
+    h("div",{class:"badges"},BADGES.map(function(b){
+      var on=!!P.badges[b.id];
+      return h("div",{class:"badge"+(on?" on":""),"data-badge":b.id},
+        h("span",{class:"bi"},svg(on?ICON.check:ICON.lock)),
+        h("div",null,h("b",{text:b.n}),h("span",{text:b.d+(on?" (Nakuha)":"")})));
+    })));
+  return h("div",null,
+    h("section",{class:"hero"},
+      h("div",{style:"display:grid;gap:14px"},
+        h("p",{class:"eyebrow",text:"Laro para sa mga Senior High"}),
+        h("h1",null,"MATH COURT",h("span",{text:"Hukom ng AI"})),
+        h("p",{class:"lede",html:"Sigurado ang AI sa sagot niya. <b>Sigurado ka ba?</b> Ikaw ang hukom: hanapin ang hakbang na may mali, o ipaglaban na tama ito."}),
+        h("div",{class:"cta-row"},
+          h("button",{class:"btn btn-primary",id:"start",onclick:startGame,text:"Simulan ang Paglilitis"}),
+          h("a",{class:"btn btn-ghost",href:"#modes",onclick:function(e){ e.preventDefault(); var m=document.getElementById("modes"); if(m) m.scrollIntoView({behavior:"smooth"}); },text:"Iba pang laro"})
+        ),
+        bl?h("p",{class:"best",text:bl}):null
+      ),
+      mock,
+      h("p",{class:"facts"},
+        h("span",null,h("b",{text:String(CASES.length)})," kaso"),
+        h("span",null,h("b",{text:"3"})," mode"),
+        h("span",null,h("b",{text:"3"})," subject: Gen Math, Pre-Cal, Basic Cal")
+      )
+    ),
+    modes,
+    h("section",{class:"how"},
+      h("h2",{text:"Paano maglaro ang Paglilitis"}),
+      h("ol",null,
+        h("li",null,h("div",null,h("b",{text:"Basahin ang testimonya ng AI"}),h("span",{text:"Hakbang-hakbang ang solusyon, kasama ang problema."}))),
+        h("li",null,h("div",null,h("b",{text:"Ituro ang hakbang na may mali"}),h("span",{text:"O pindutin ang “Walang mali” kung tingin mo ay tama ang lahat. May mga kasong tama talaga ang AI."}))),
+        h("li",null,h("div",null,h("b",{text:"Ipaliwanag kung bakit"}),h("span",{text:"Hindi sapat ang hula. May dagdag na puntos sa tamang dahilan, at puwede kang magtanong sa AI kapalit ng 3 puntos."})))
+      )
+    ),
+    badges
+  );
+}
+
+/* ---------- CASE ---------- */
+function viewCase(){
+  var cs=S.deck[S.i], c=S.cur;
+  var dots=h("div",{class:"dots","aria-hidden":"true"});
+  S.deck.forEach(function(_,k){
+    var cls=""; if(k<S.results.length) cls=S.results[k].stepOk?"ok":"no"; else if(k===S.i) cls="now";
+    dots.appendChild(h("span",{class:cls}));
+  });
+  var hud=h("div",{class:"hud"},
+    h("div",{class:"hud-left",text:"Kaso "+(S.i+1)+" ng "+S.deck.length}),
+    h("div",{class:"hud-right"},
+      S.streak>=2?h("span",{class:"pill hot",text:"Streak ×"+S.streak}):null,
+      h("span",{class:"pill",text:"Score "+S.score}),
+      h("button",{class:"linkbtn",type:"button",id:"exit",onclick:goHome,text:"Lumabas"})
+    )
+  );
+  var file=h("article",{class:"file","data-case":String(cs.id)},
+    h("span",{class:"tag",text:SUBJ[cs.subj]}),
+    h("h2",{id:"case-h",tabindex:"-1",text:cs.title}),
+    h("p",{class:"prompt",text:cs.prompt})
+  );
+
+  /* steps */
+  var final=c.done;
+  var list=h("ol",{class:"steps"});
+  cs.steps.forEach(function(t,k){
+    var cls="step", flag=null;
+    var pressed=(c.sel===k);
+    if(final){
+      if(cs.err===k){ cls+=" is-error"; flag="Dito ang mali"; }
+      else if(pressed){ cls+=" is-pick"; flag="Pinili mo"; }
+      else if(cs.err===null && c.sel==="clean"){ cls+=" is-good"; flag="Tama"; }
+    }
+    var b=h("button",{class:cls,type:"button","aria-pressed":pressed?"true":"false",disabled:c.judged,"data-step":String(k),
+      onclick:function(){ pickStep(k); }},
+      h("span",{class:"n",text:String(k+1)}),
+      h("span",{class:"t",text:t}),
+      flag?h("span",{class:"flag",text:flag}):null);
+    list.appendChild(h("li",null,b));
+  });
+  var witness=h("section",{class:"witness","aria-label":"Testimonya ng AI"},
+    h("div",{class:"ev-head"},svg(ICON.ai),"Testimonya ng AI",h("em",{text:"“"+cs.claim+"”"})),
+    list);
+
+  /* clean button */
+  var cleanCls="clean";
+  if(final){ if(cs.err===null){ cleanCls+=(c.sel==="clean"?" is-good":""); } else if(c.sel==="clean"){ cleanCls+=" is-pick"; } }
+  var cleanBtn=h("button",{class:cleanCls,type:"button",id:"clean","aria-pressed":c.sel==="clean"?"true":"false",disabled:c.judged,
+    onclick:function(){ pickStep("clean"); }},
+    svg(ICON.check,"ic"),"Walang mali. Tama ang AI dito.");
+  cleanBtn.firstChild.setAttribute("style","width:22px;height:22px");
+
+  var parts=[hud,dots,file,witness,cleanBtn];
+
+  if(!c.judged){
+    var hintBtn=h("button",{class:"btn btn-ghost",type:"button",id:"hint",disabled:c.hint,onclick:function(){ c.hint=true; render(); },
+      text:c.hint?"Naitanong mo na":"Itanong sa AI  (−"+HINT_COST+")"});
+    var judgeBtn=h("button",{class:"btn btn-primary",type:"button",id:"judge",disabled:c.sel===null,onclick:judge,
+      text:c.sel===null?"Pumili muna ng hatol":"Ihatol"});
+    parts.push(h("div",{class:"actions"},hintBtn,judgeBtn));
+  }
+  if(c.hint){
+    parts.push(h("div",{class:"bubble",role:"note"},h("b",{text:"Sagot ng AI sa cross-examination"}),cs.hint));
+  }
+
+  /* reason question */
+  if(c.whyShown){
+    var opts=c.whyOrder.map(function(oi,n){
+      var o=cs.why.opts[oi];
+      var cls="opt";
+      if(c.whyPick!==null){ if(o.ok) cls+=" is-good"; else if(c.whyPick===oi) cls+=" is-bad"; }
+      return h("button",{class:cls,type:"button",disabled:c.whyPick!==null,"data-opt":String(oi),onclick:function(){ pickWhy(oi); }},
+        h("span",{class:"k",text:"ABC"[n]}),h("span",{text:o.t}));
+    });
+    parts.push(h("section",{class:"why",id:"why"},
+      h("h3",{text:cs.err===null?"Tama ang hatol mo. Paano mo ito mapapatunayan?":"Tama ang hakbang. Ngayon, bakit mali ito?"}),
+      h("p",{class:"q",text:cs.why.q}),
+      opts));
+  }
+
+  /* verdict */
+  if(final) parts.push(verdictBlock(cs,c));
+  if(final){
+    var last=S.i===S.deck.length-1;
+    parts.push(h("div",{class:"next"},h("button",{class:"btn btn-primary",type:"button",id:"next",onclick:next,text:last?"Tingnan ang Hatol":"Susunod na kaso  →"})));
+  }
+  return h("div",null,parts);
+}
+
+function pickStep(k){
+  var c=S.cur; if(c.judged) return;
+  c.sel=(c.sel===k)?null:k; render();
+}
+function judge(){
+  var cs=S.deck[S.i], c=S.cur; if(c.sel===null||c.judged) return;
+  c.judged=true;
+  c.stepOk=(cs.err===null)?(c.sel==="clean"):(c.sel===cs.err);
+  if(c.stepOk){
+    c.whyShown=true; c.whyOrder=shuffle([0,1,2]);
+    render(true); scrollTo_("why");
+  } else { finalize(); }
+}
+function pickWhy(oi){
+  var cs=S.deck[S.i], c=S.cur; if(c.whyPick!==null) return;
+  c.whyPick=oi; c.whyOk=!!cs.why.opts[oi].ok; finalize();
+}
+function finalize(){
+  var cs=S.deck[S.i], c=S.cur;
+  var p=(c.stepOk?10:0)+(c.whyOk?5:0)-(c.hint?HINT_COST:0);
+  c.points=Math.max(0,p); c.done=true;
+  S.score+=c.points;
+  S.streak=c.stepOk?S.streak+1:0; S.best=Math.max(S.best,S.streak);
+  S.results.push({id:cs.id,stepOk:c.stepOk,whyOk:c.whyOk,hint:c.hint,points:c.points,sel:c.sel});
+  render(true); scrollTo_("verdict");
+}
+function scrollTo_(id){
+  var el=document.getElementById(id); if(!el) return;
+  try{ el.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){}
+}
+function next(){
+  if(S.i<S.deck.length-1){ S.i++; S.cur=freshCur(); render(); top(); var hd=document.getElementById("case-h"); if(hd) hd.focus({preventScroll:true}); }
+  else { finishCases(); }
+}
+
+function finishCases(){
+  var n=S.deck.length, okc=S.results.filter(function(r){return r.stepOk;}).length;
+  var hints=S.results.filter(function(r){return r.hint;}).length;
+  S.newBadges=award({mode:"cases",pct:S.score/(n*MAXPTS),streak:S.best,perfect:(okc===n&&n>=5),hints:hints,filter:S.filter});
+  S.view="result"; render(); top();
+}
+
+function verdictBlock(cs,c){
+  var kind, title, sub, icon;
+  if(c.stepOk){
+    if(c.whyOk){ kind="good"; icon=ICON.check;
+      title=cs.err===null?"Tama: walang mali":(cs.kind==="lucky"?"Nahuli mo ang daya!":"Objection sustained!");
+      sub=cs.err===null?"Tama ang AI dito, at napatunayan mo.":(cs.kind==="lucky"?"Tama ang sagot, pero mali ang daan.":"Nahuli mo ang mali.");
+    } else { kind="warn"; icon=ICON.warn;
+      title="Tama ang hatol, mali ang dahilan"; sub="Kalahati pa lang. Basahin ang paliwanag sa ibaba."; }
+  } else { kind="bad"; icon=ICON.cross;
+    if(cs.err===null){ title="Tama pala ang AI dito"; sub="Pinagdudahan mo ang tamang solusyon."; }
+    else if(c.sel==="clean"){ title="Nakalusot ang error"; sub="Tinanggap mo ang solusyon dahil mukhang tama."; }
+    else { title="Ibang hakbang ang may mali"; sub="Ang pulang hakbang sa itaas ang totoong mali."; }
+  }
+  var parts=[h("div",{class:"v-head"},
+      h("div",{class:"stampy"},svg(icon)),
+      h("div",null,h("h3",{text:title}),h("p",{text:sub+"  "+ptsText(c)})))];
+  var body=h("div",{class:"v-body"},
+    h("div",null,h("h4",{text:"Ano ang nangyari"}),h("p",{text:cs.explain})),
+    h("div",null,h("h4",{text:cs.err===null?"Patunay":"Tamang solusyon"}),h("ul",{class:"fix"},cs.fix.map(function(t){return h("li",{text:t});}))),
+    h("div",{class:"judge-tip"},h("b",{text:"Tip ng Hukom: "}),cs.tip));
+  parts.push(body);
+  return h("section",{class:"verdict "+kind,id:"verdict"},parts);
+}
+function ptsText(c){
+  if(!c.stepOk) return "(0 puntos)";
+  var bits=[]; bits.push("+10");
+  if(c.stepOk) bits.push(c.whyOk?"+5":"+0");
+  if(c.hint) bits.push("−"+HINT_COST);
+  return "("+bits.join(" ")+" = "+c.points+" puntos)";
+}
+
+/* ---------- RESULT ---------- */
+function rankFor(score){
+  var pct=score/(S.deck.length*MAXPTS);
+  if(pct>=.85) return {t:"Punong Hukom",m:"Halos walang nakalusot sa iyo. Handa ka nang magsuri ng kahit anong sagot ng AI."};
+  if(pct>=.65) return {t:"Hukom",m:"Mahusay. Nahuhuli mo ang karamihan ng mali. Tutukan ang mga kasong nakalusot sa ibaba."};
+  if(pct>=.4)  return {t:"Tagasuri",m:"Maganda ang simula. Gamitin ang HUKOM checklist sa Gabay para mas mapatalas ang pagsusuri."};
+  return {t:"Baguhang Tagamasid",m:"Normal lang na may nakalusot. Ito mismo ang dahilan kung bakit kailangan ng pagsasanay. Subukan ulit."};
+}
+function ratingText(){
+  return "Rating (1-5): Interesting "+(S.rating.a||"-")+" | Madaling gamitin "+(S.rating.b||"-")+" | Nakatulong sa pagsusuri ng sagot ng AI "+(S.rating.c||"-");
+}
+function summaryCases(){
+  var rk=rankFor(S.score), n=S.deck.length;
+  var okc=S.results.filter(function(r){return r.stepOk;}).length;
+  return ["MATH COURT: Paglilitis ("+(S.filter==="all"?"Lahat ng subject":SUBJ[S.filter])+")",
+    "Code/palayaw: "+(S.code||"(wala)"),
+    "Rank: "+rk.t+" | Score: "+S.score+"/"+(n*MAXPTS)+" | Tamang hatol: "+okc+"/"+n+" | Best streak: "+S.best,
+    ratingText(),
+    "Kaso: "+S.results.map(function(r){return "#"+r.id+(r.stepOk?"✓":"✗");}).join(" ")].join("\n");
+}
+function badgeBanner(){
+  if(!S.newBadges||!S.newBadges.length) return null;
+  return h("div",{class:"take newb",role:"status"},h("b",{text:"Bagong badge!"}),S.newBadges.join(" · "));
+}
+function feedbackSection(getSummary){
+  var ta=h("textarea",{id:"summary",readonly:true,"aria-label":"Buod ng resulta"});
+  ta.value=getSummary();
+  var status=h("p",{class:"status",id:"cstatus",role:"status"});
+  function upd(){ ta.value=getSummary(); }
+  function rateRow(key,label){
+    var row=h("div",{class:"row"});
+    [1,2,3,4,5].forEach(function(n){
+      row.appendChild(h("button",{type:"button","aria-pressed":S.rating[key]===n?"true":"false","aria-label":label+": "+n,text:String(n),
+        onclick:function(){ S.rating[key]=n; Array.prototype.forEach.call(row.children,function(x,ix){ x.setAttribute("aria-pressed",(ix+1===n)?"true":"false"); }); upd(); }}));
+    });
+    return h("div",{class:"rate"},h("b",{text:label}),row);
+  }
+  var code=h("input",{id:"codename",type:"text",maxlength:"24",placeholder:"Hal. Hukom-07 (huwag gamitin ang totoong pangalan)",autocomplete:"off",
+    oninput:function(e){ S.code=e.target.value; upd(); }});
+  code.value=S.code;
+  var copy=h("button",{class:"btn btn-primary",type:"button",id:"copy",text:"Kopyahin ang resulta",onclick:function(){
+    upd();
+    var txt=ta.value, done=function(){ status.textContent="Nakopya na. Ipadala ito sa mga mananaliksik."; };
+    var fb=function(){ ta.removeAttribute("readonly"); ta.focus(); ta.select(); var ok=false; try{ ok=document.execCommand("copy"); }catch(e){} ta.setAttribute("readonly",""); status.textContent=ok?"Nakopya na. Ipadala ito sa mga mananaliksik.":"Piliin at kopyahin ang teksto sa itaas."; };
+    try{ navigator.clipboard.writeText(txt).then(done,fb); }catch(e){ fb(); }
+  }});
+  return h("section",{class:"sec"},
+    h("h3",{text:"Para sa pilot ng pag-aaral"}),
+    h("p",{class:"small",text:"Opsyonal. Walang ipinapadala ang larong ito. Kokopyahin mo lang ang buod at ibibigay sa mga mananaliksik."}),
+    h("div",{class:"form"},
+      rateRow("a","Gaano ka-interesting ang laro?"),
+      rateRow("b","Gaano kadaling gamitin?"),
+      rateRow("c","Gaano ito nakatulong sa pagsusuri ng sagot ng AI?"),
+      h("p",{class:"small",text:"1 = hindi lubos, 5 = lubos"}),
+      h("div",{class:"field"},h("label",{for:"codename",text:"Code o palayaw (opsyonal)"}),code),
+      h("div",{class:"field"},h("label",{for:"summary",text:"Buod ng resulta"}),ta),
+      copy,status));
+}
+function endActions(again,label){
+  return h("div",{class:"end-actions"},
+    h("button",{class:"btn btn-primary",type:"button",id:"again",onclick:again,text:label}),
+    h("button",{class:"btn btn-ghost",type:"button",id:"menu",onclick:goHome,text:"Pumili ng ibang laro"}),
+    h("a",{class:"btn btn-ghost",href:"#gabay",text:"Buksan ang Gabay"}));
+}
+function viewResult(){
+  var rk=rankFor(S.score), total=S.deck.length*MAXPTS;
+  var okc=S.results.filter(function(r){return r.stepOk;}).length;
+  var root=h("div",null);
+  root.appendChild(h("section",{class:"rank"},
+    svg(ICON.gavel),
+    h("p",{class:"lbl",text:"Hatol ng korte"}),
+    h("h2",{id:"res-h",tabindex:"-1",text:rk.t}),
+    h("p",{class:"score",text:S.score+" / "+total+" puntos"}),
+    h("p",{class:"msg",text:rk.m}),
+    h("div",{class:"stats"},
+      h("span",{class:"pill",text:"Tamang hatol "+okc+"/"+S.deck.length}),
+      h("span",{class:"pill",text:"Best streak ×"+S.best}))
+  ));
+  var bb=badgeBanner(); if(bb) root.appendChild(h("div",{style:"margin-top:14px"},bb));
+  var sub=h("section",{class:"sub"},h("h3",{text:"Ayon sa subject"}));
+  Object.keys(SUBJ).forEach(function(k){
+    var rs=S.results.filter(function(r,ix){return S.deck[ix].subj===k;});
+    if(!rs.length) return;
+    var ok=rs.filter(function(r){return r.stepOk;}).length;
+    var tr=h("div",{class:"tr"},h("i",{style:"width:"+Math.round(ok/rs.length*100)+"%"}));
+    sub.appendChild(h("div",{class:"bar-row"},h("span",{text:SUBJ[k]}),tr,h("span",{text:ok+"/"+rs.length})));
+  });
+  root.appendChild(sub);
+  var tk=h("section",{class:"sec"},h("h3",{text:"Ano ang natutunan"}));
+  var any=false;
+  var missLucky=S.results.some(function(r,ix){return !r.stepOk && S.deck[ix].kind==="lucky";});
+  var missClean=S.results.some(function(r,ix){return !r.stepOk && S.deck[ix].kind==="clean";});
+  var acceptedErr=S.results.some(function(r,ix){return !r.stepOk && S.deck[ix].kind==="error" && r.sel==="clean";});
+  var wrongStep=S.results.some(function(r,ix){return !r.stepOk && S.deck[ix].kind!=="clean" && r.sel!=="clean";});
+  if(acceptedErr){ any=true; tk.appendChild(h("div",{class:"take"},h("b",{text:"May nakalusot dahil mukhang tama"}),"Maayos ang itsura at kumpiyansa ang tono, pero hindi iyon patunay. I-substitute ang sagot o gumamit ng ibang paraan bago tanggapin."));}
+  if(missLucky){ any=true; tk.appendChild(h("div",{class:"take"},h("b",{text:"Tama ang sagot ≠ tama ang paraan"}),"Puwedeng tama ang final na sagot kahit mali ang daan. Subukan ang parehong paraan sa ibang halaga."));}
+  if(missClean){ any=true; tk.appendChild(h("div",{class:"take"},h("b",{text:"Hindi lahat ng AI answer ay mali"}),"Mabuti ang pagdududa, pero kailangan itong magtapos sa pag-check. Kapag nakumpirma mo na, puwede mo nang tanggapin."));}
+  if(wrongStep){ any=true; tk.appendChild(h("div",{class:"take"},h("b",{text:"Nahanap mo na may mali, pero ibang hakbang"}),"Hanapin ang unang hakbang kung saan nagsisimulang magkaiba ang resulta. Madalas nandoon ang ugat ng error."));}
+  if(!any) tk.appendChild(h("div",{class:"take"},h("b",{text:"Walang nakalusot sa iyo"}),"Magandang ugali ito: suriin ang bawat hakbang at kumpirmahin gamit ang ibang paraan."));
+  root.appendChild(tk);
+  root.appendChild(h("section",{class:"sec nextup"},h("h3",{text:"Susunod na hamon"}),
+    h("div",{class:"two"},
+      h("button",{class:"col jump",type:"button",id:"to-blitz",onclick:startBlitz},h("b",{text:"Mabilisang Hatol"}),h("span",{text:"60 segundo, tama o mali"})),
+      h("button",{class:"col jump",type:"button",id:"to-lab",onclick:startLab},h("b",{text:"Prompt Lab"}),h("span",{text:"Piliin ang pinakamahusay na prompt"})))));
+  var rev=h("section",{class:"sec"},h("h3",{text:"Balikan ang mga kaso"}));
+  S.results.forEach(function(r,ix){
+    var cs=S.deck[ix];
+    var kindTxt=cs.kind==="clean"?"Walang mali":(cs.kind==="lucky"?"Tama ang sagot, mali ang daan":"May mali");
+    rev.appendChild(h("details",{class:"case-row"},
+      h("summary",null,
+        h("span",{class:"ic "+(r.stepOk?"y":"n")},svg(r.stepOk?ICON.check:ICON.cross)),
+        h("span",{class:"tt"},h("b",{text:cs.title}),h("small",{text:SUBJ[cs.subj]+" · "+kindTxt+" · "+r.points+" pts"}))),
+      h("div",{class:"det"},
+        h("p",{text:cs.explain}),
+        h("ul",{class:"fix"},cs.fix.map(function(t){return h("li",{text:t});})))));
+  });
+  root.appendChild(rev);
+  root.appendChild(feedbackSection(summaryCases));
+  root.appendChild(endActions(startGame,"Maglaro ulit (bagong set)"));
+  return root;
+}
+
+/* ---------- MABILISANG HATOL ---------- */
+function blDeck(prev){
+  var d=shuffle(BL.map(function(x,i){return {i:i,t:x[0],ok:x[1],why:x[2]};}));
+  if(prev!==undefined && d[0].i===prev) d.push(d.shift());
+  return d;
+}
+function startBlitz(){
+  stopTimer(); resetRating();
+  S.bl={deck:blDeck(),k:0,correct:0,wrong:0,streak:0,best:0,log:[],fb:null,adv:null,endAt:Date.now()+BLITZ_TIME*1000,done:false};
+  S.view="blitz"; render(); top();
+  blTimer=setInterval(tickBlitz,200);
+}
+function tickBlitz(){
+  var b=S.bl; if(!b||S.view!=="blitz"){ stopTimer(); return; }
+  var left=Math.max(0,b.endAt-Date.now());
+  var bar=document.getElementById("bl-bar"), tx=document.getElementById("bl-time");
+  if(bar){ bar.style.width=(left/(BLITZ_TIME*1000)*100)+"%"; bar.classList.toggle("low",left<10000); }
+  if(tx) tx.textContent=Math.ceil(left/1000)+"s";
+  if(left<=0) finishBlitz();
+}
+function answerBlitz(val){
+  var b=S.bl; if(!b||b.fb||b.done) return;
+  var c=b.deck[b.k], ok=(val===c.ok);
+  if(ok){ b.correct++; b.streak++; b.best=Math.max(b.best,b.streak); }
+  else { b.wrong++; b.streak=0; if(!b.log.some(function(x){return x.i===c.i;})) b.log.push(c); }
+  b.fb={ok:ok,why:c.why};
+  render();
+  b.adv=setTimeout(advanceBlitz, ok?900:2800);
+}
+function advanceBlitz(){
+  var b=S.bl; if(!b||b.done||S.view!=="blitz") return;
+  if(b.adv){ clearTimeout(b.adv); b.adv=null; }
+  if(b.endAt-Date.now()<=0){ finishBlitz(); return; }
+  b.fb=null; b.k++;
+  if(b.k>=b.deck.length){ b.deck=blDeck(b.deck[b.deck.length-1].i); b.k=0; }
+  render();
+}
+function finishBlitz(){
+  var b=S.bl; if(!b||b.done) return;
+  stopTimer(); b.done=true;
+  S.newBadges=award({mode:"blitz",correct:b.correct});
+  S.view="blresult"; render(); top();
+}
+function viewBlitz(){
+  var b=S.bl, c=b.deck[b.k], left=Math.max(0,b.endAt-Date.now());
+  var hud=h("div",{class:"hud"},
+    h("div",{class:"hud-left",text:"Mabilisang Hatol"}),
+    h("div",{class:"hud-right"},
+      b.streak>=3?h("span",{class:"pill hot",text:"Streak ×"+b.streak}):null,
+      h("span",{class:"pill",text:"Tama "+b.correct}),
+      h("button",{class:"linkbtn",type:"button",id:"exit",onclick:goHome,text:"Lumabas"})));
+  var timer=h("div",{class:"timer"},
+    h("div",{class:"track"},h("i",{id:"bl-bar",class:left<10000?"low":"",style:"width:"+(left/(BLITZ_TIME*1000)*100)+"%"})),
+    h("span",{id:"bl-time",text:Math.ceil(left/1000)+"s"}));
+  var card=h("section",{class:"claim"+(b.fb?(b.fb.ok?" ok":" no"):""),"data-bl":String(c.i),"aria-live":"polite"},
+    h("p",{class:"lab",text:"Sinabi ng AI"}),
+    h("p",{class:"ct",text:c.t}));
+  var btns=h("div",{class:"tf"},
+    h("button",{type:"button",class:"t",id:"bl-true",disabled:!!b.fb,onclick:function(){ answerBlitz(true); },text:"Tama"}),
+    h("button",{type:"button",class:"f",id:"bl-false",disabled:!!b.fb,onclick:function(){ answerBlitz(false); },text:"Mali"}));
+  var parts=[hud,timer,card,btns];
+  if(b.fb){
+    parts.push(h("div",{class:"bl-fb "+(b.fb.ok?"good":"bad"),id:"bl-fb"},
+      h("b",{text:b.fb.ok?"Tama!":"Mali."}),h("span",{text:b.fb.why}),
+      h("button",{class:"btn btn-ghost",type:"button",id:"bl-next",onclick:advanceBlitz,text:"Susunod  →"})));
+  } else parts.push(h("p",{class:"kbd",text:"Keyboard: T = Tama, M = Mali"}));
+  return h("div",null,parts);
+}
+function blRank(n){
+  if(n>=20) return {t:"Kidlat ng Korte",m:"Napakabilis at tumpak mo. Ganito ang pagsusuri na hindi napapaniwala agad sa AI."};
+  if(n>=12) return {t:"Mabilis na Hukom",m:"Mahusay. Subukan ulit para mapataas ang bilis at streak."};
+  if(n>=6)  return {t:"Umiinit na Hukom",m:"Maganda ang simula. Basahin ang mga nakalusot sa ibaba bago ulitin."};
+  return {t:"Warm-up",m:"Normal lang ito sa unang subok. Balikan ang mga paliwanag at subukan ulit."};
+}
+function summaryBlitz(){
+  var b=S.bl, rk=blRank(b.correct);
+  return ["MATH COURT: Mabilisang Hatol","Code/palayaw: "+(S.code||"(wala)"),
+    "Rank: "+rk.t+" | Tama: "+b.correct+" | Mali: "+b.wrong+" | Best streak: "+b.best,ratingText()].join("\n");
+}
+function viewBlResult(){
+  var b=S.bl, rk=blRank(b.correct), tot=b.correct+b.wrong, acc=tot?Math.round(b.correct/tot*100):0;
+  var root=h("div",null);
+  root.appendChild(h("section",{class:"rank"},svg(ICON.gavel),
+    h("p",{class:"lbl",text:"Tapos na ang oras"}),
+    h("h2",{id:"res-h",tabindex:"-1",text:rk.t}),
+    h("p",{class:"score",text:b.correct+" tama sa "+BLITZ_TIME+" segundo"}),
+    h("p",{class:"msg",text:rk.m}),
+    h("div",{class:"stats"},
+      h("span",{class:"pill",text:"Tama "+b.correct}),
+      h("span",{class:"pill",text:"Mali "+b.wrong}),
+      h("span",{class:"pill",text:"Tumpak "+acc+"%"}),
+      h("span",{class:"pill",text:"Best streak ×"+b.best}))));
+  var bb=badgeBanner(); if(bb) root.appendChild(h("div",{style:"margin-top:14px"},bb));
+  var rev=h("section",{class:"sec"},h("h3",{text:b.log.length?"Mga nakalusot sa iyo":"Walang nakalusot"}));
+  if(!b.log.length) rev.appendChild(h("div",{class:"take"},h("b",{text:"Malinis ang takbo mo"}),"Subukan ang Paglilitis para sa mas mahihirap na kaso."));
+  b.log.forEach(function(c){
+    rev.appendChild(h("div",{class:"take"},h("b",{text:c.t+"  →  "+(c.ok?"Tama":"Mali")}),c.why));
+  });
+  root.appendChild(rev);
+  root.appendChild(feedbackSection(summaryBlitz));
+  root.appendChild(endActions(startBlitz,"Ulitin ang Mabilisang Hatol"));
+  return root;
+}
+
+/* ---------- PROMPT LAB ---------- */
+function startLab(){
+  stopTimer(); resetRating();
+  S.lab={deck:shuffle(LAB).slice(0,LAB_N),k:0,score:0,picks:[],order:shuffle([0,1,2]),pick:null};
+  S.view="lab"; render(); top();
+}
+function pickLab(oi){
+  var L=S.lab; if(L.pick!==null) return;
+  L.pick=oi; var pts=[10,5,0][oi]; L.score+=pts; L.picks.push(oi);
+  render();
+  var el=document.getElementById("lab-fb"); if(el){ try{ el.scrollIntoView({behavior:"smooth",block:"nearest"}); }catch(e){} }
+}
+function nextLab(){
+  var L=S.lab;
+  if(L.k<L.deck.length-1){ L.k++; L.order=shuffle([0,1,2]); L.pick=null; render(); top(); }
+  else {
+    S.newBadges=award({mode:"lab",score:L.score,pct:L.score/(L.deck.length*10)});
+    S.view="labresult"; render(); top();
+  }
+}
+function viewLab(){
+  var L=S.lab, sc=L.deck[L.k];
+  var hud=h("div",{class:"hud"},
+    h("div",{class:"hud-left",text:"Sitwasyon "+(L.k+1)+" ng "+L.deck.length}),
+    h("div",{class:"hud-right"},
+      h("span",{class:"pill",text:"Score "+L.score}),
+      h("button",{class:"linkbtn",type:"button",id:"exit",onclick:goHome,text:"Lumabas"})));
+  var dots=h("div",{class:"dots","aria-hidden":"true"});
+  L.deck.forEach(function(_,k){ var cls=""; if(k<L.picks.length) cls=L.picks[k]===0?"ok":(L.picks[k]===1?"now":"no"); else if(k===L.k) cls="now"; dots.appendChild(h("span",{class:cls}));});
+  var file=h("article",{class:"file"},
+    h("span",{class:"tag",text:"Prompt Lab"}),
+    h("h2",{id:"case-h",tabindex:"-1",text:"Ano ang ipo-prompt mo?"}),
+    h("p",{class:"prompt",text:sc.s}));
+  var opts=h("div",{class:"prompts"});
+  L.order.forEach(function(oi,n){
+    var cls="optx";
+    if(L.pick!==null){ cls+=" s"+oi; if(L.pick===oi) cls+=" pick"; }
+    var kids=[h("span",{text:"“"+sc.o[oi]+"”"})];
+    if(L.pick!==null){
+      kids.unshift(h("span",{class:"tagchip t"+oi,text:TAGS[oi]+"  ·  +"+[10,5,0][oi]}));
+      kids.push(h("span",{class:"fbx",text:TAGFB[oi]}));
+    }
+    opts.appendChild(h("button",{class:cls,type:"button",disabled:L.pick!==null,"data-lab":String(oi),onclick:function(){ pickLab(oi); }},kids));
+  });
+  var parts=[hud,dots,file,opts];
+  if(L.pick!==null){
+    var last=L.k===L.deck.length-1;
+    var kind=L.pick===0?"good":(L.pick===1?"warn":"bad");
+    var title=L.pick===0?"Magandang prompt!":(L.pick===1?"Puwede na, pero puwedeng mas mabuti":"Ang AI ang gagawa ng trabaho");
+    parts.push(h("section",{class:"verdict "+kind,id:"lab-fb"},
+      h("div",{class:"v-head"},h("div",{class:"stampy"},svg(L.pick===0?ICON.check:(L.pick===1?ICON.warn:ICON.cross))),
+        h("div",null,h("h3",{text:title}),h("p",{text:"+"+[10,5,0][L.pick]+" puntos"}))),
+      h("div",{class:"v-body"},h("div",{class:"judge-tip"},h("b",{text:"Bakit ito ang pinakamahusay: "}),sc.why))));
+    parts.push(h("div",{class:"next"},h("button",{class:"btn btn-primary",type:"button",id:"lab-next",onclick:nextLab,text:last?"Tingnan ang resulta":"Susunod  →"})));
+  }
+  return h("div",null,parts);
+}
+function labRank(pct){
+  if(pct>=.85) return {t:"Prompt Master",m:"Alam mo kung paano gamitin ang AI para umunawa, hindi lang para kumuha ng sagot."};
+  if(pct>=.6)  return {t:"Matalinong Gumagamit",m:"Maganda ang gawi mo. Tutukan ang mga prompt na humihingi ng hint o pagsusuri, hindi buong sagot."};
+  return {t:"Nag-aaral Pa",m:"Normal lang. Basahin ang HUKOM sa Gabay at subukan ulit."};
+}
+function summaryLab(){
+  var L=S.lab, n=L.deck.length, best=L.picks.filter(function(x){return x===0;}).length, ans=L.picks.filter(function(x){return x===2;}).length;
+  return ["MATH COURT: Prompt Lab","Code/palayaw: "+(S.code||"(wala)"),
+    "Rank: "+labRank(L.score/(n*10)).t+" | Score: "+L.score+"/"+(n*10)+" | Pang-unawa: "+best+"/"+n+" | Pangsagot: "+ans,ratingText()].join("\n");
+}
+function viewLabResult(){
+  var L=S.lab, n=L.deck.length, rk=labRank(L.score/(n*10));
+  var cnt=[0,1,2].map(function(t){return L.picks.filter(function(x){return x===t;}).length;});
+  var root=h("div",null);
+  root.appendChild(h("section",{class:"rank"},svg(ICON.gavel),
+    h("p",{class:"lbl",text:"Resulta ng Prompt Lab"}),
+    h("h2",{id:"res-h",tabindex:"-1",text:rk.t}),
+    h("p",{class:"score",text:L.score+" / "+(n*10)+" puntos"}),
+    h("p",{class:"msg",text:rk.m}),
+    h("div",{class:"stats"},
+      h("span",{class:"pill",text:"Pang-unawa "+cnt[0]}),
+      h("span",{class:"pill",text:"Pasibo "+cnt[1]}),
+      h("span",{class:"pill",text:"Pangsagot "+cnt[2]}))));
+  var bb=badgeBanner(); if(bb) root.appendChild(h("div",{style:"margin-top:14px"},bb));
+  var tk=h("section",{class:"sec"},h("h3",{text:"Ano ang natutunan"}));
+  if(cnt[2]>0) tk.appendChild(h("div",{class:"take"},h("b",{text:"May mga prompt na humingi ng buong sagot"}),"Mabilis ang ganitong prompt pero ikaw ang nawawalan ng pagsasanay. Palitan ng hint, paliwanag, o pagsusuri ng gawa mo."));
+  if(cnt[1]>0) tk.appendChild(h("div",{class:"take"},h("b",{text:"May mga prompt na pasibo"}),"Kapag humihingi ka lang ng buod o formula, nanonood ka lang. Idagdag ang “subukan ko muna” o “i-check mo ang gawa ko.”"));
+  if(cnt[0]===n) tk.appendChild(h("div",{class:"take"},h("b",{text:"Lahat ay pang-unawa"}),"Ganito ang gamit ng AI na nagpapalakas ng sariling pag-iisip."));
+  root.appendChild(tk);
+  root.appendChild(feedbackSection(summaryLab));
+  root.appendChild(endActions(startLab,"Maglaro ulit (bagong set)"));
+  return root;
+}
+
+/* ---------- GABAY ---------- */
+function viewGabay(){
+  var H=[["H","Hanapin ang bawat hakbang","Basahin ang buong solusyon, hindi lang ang final na sagot. Madalas nasa gitna ang mali."],
+    ["U","Ulitin nang mag-isa","Subukan munang i-solve ang problema bago tingnan ang sagot ng AI, o gawin ito pagkatapos para may maikumpara."],
+    ["K","Kumpirmahin sa ibang paraan","I-substitute ang sagot, mag-estimate, o gumamit ng ibang method. Ang parehong sagot mula sa dalawang paraan ay mas mapagkakatiwalaan."],
+    ["O","Obserbahan ang mga kondisyon","Domain, extraneous solutions, units, at kung makatwiran ba ang sagot. Posible ba ang 400 m² mula sa 40 m na bakod?"],
+    ["M","Magtanong ng “Bakit?”","Humingi ng paliwanag sa AI o sa guro hanggang maintindihan mo kung bakit tama ang bawat hakbang."]];
+  return h("div",null,
+    h("section",{class:"page-h"},
+      h("p",{class:"eyebrow",text:"Gabay ng Hukom"}),
+      h("h1",{text:"Bago ka magtiwala sa AI"}),
+      h("p",{class:"lede",html:"Ang AI ay puwedeng maging mahusay na katulong sa math, basta <b>ikaw pa rin ang nag-iisip</b>. Gamitin ang HUKOM na checklist tuwing may sagot na galing sa AI."})),
+    h("ol",{class:"hukom"},H.map(function(x){ return h("li",null,h("span",{class:"ltr",text:x[0]}),h("div",null,h("b",{text:x[1]}),h("span",{text:x[2]}))); })),
+    h("section",{class:"sec"},h("h3",{text:"Gamitin ang AI para umunawa"}),
+      h("div",{class:"two"},
+        h("div",{class:"col do"},h("h3",{text:"Subukan ito"}),h("ul",null,
+          h("li",{text:"“Ipaliwanag mo ang mga hakbang pero huwag mong ibigay ang final na sagot.”"}),
+          h("li",{text:"“Ito ang solusyon ko. Alin ang may mali at bakit?”"}),
+          h("li",{text:"“Bigyan mo ako ng hint para sa susunod na hakbang.”"}),
+          h("li",{text:"“Magbigay ng katulad na problema para makapagpraktis ako.”"}))),
+        h("div",{class:"col dont"},h("h3",{text:"Iwasan ito"}),h("ul",null,
+          h("li",{text:"“Solve this for me.”"}),
+          h("li",{text:"“Ibigay mo na ang sagot, wala akong oras.”"}),
+          h("li",{text:"“Gawin mo ang buong assignment ko.”"}),
+          h("li",{text:"Kopyahin ang sagot nang hindi sinusuri."}))))),
+    h("section",{class:"sec"},h("h3",{text:"Para sa magulang at guro"}),
+      h("ul",{class:"plain"},
+        h("li",{text:"Itanong sa estudyante: “Paano mo nalaman na tama ang sagot ng AI?”"}),
+        h("li",{text:"Pasulatin muna ang sariling solusyon bago gumamit ng AI."}),
+        h("li",{text:"Magbigay ng gawain na humihingi ng paliwanag at paghusga, hindi lang ng sagot."}))),
+    h("div",{class:"end-actions"},h("a",{class:"btn btn-primary",href:"#laro",text:"Subukan ang laro"}))
+  );
+}
+
+/* ---------- TUNGKOL ---------- */
+function viewTungkol(){
+  return h("div",null,
+    h("section",{class:"page-h"},
+      h("p",{class:"eyebrow",text:"Tungkol sa produkto"}),
+      h("h1",{text:"Math Court"}),
+      h("p",{class:"lede",text:"Isang larong pampraktis ng pagsusuri sa sagot ng AI sa math. Produkto ito ng pag-aaral tungkol sa paggamit ng AI tools at critical-thinking skills sa mathematics ng mga Senior High School students sa Alicia National High School."})),
+    h("section",{class:"sec"},h("h3",{text:"Ano ang saklaw nito"}),
+      h("ul",{class:"plain"},
+        h("li",{text:CASES.length+" kaso sa Paglilitis (Gen Math, Pre-Calculus, Basic Calculus), "+BL.length+" pahayag sa Mabilisang Hatol, at "+LAB.length+" sitwasyon sa Prompt Lab. Random ang napipili bawat laro, kaya iba ang takbo tuwing uulitin."}),
+        h("li",{text:"Ang “AI” dito ay mga nakasulat na solusyon na sadyang may mali sa ilan. Hindi ito totoong chatbot."}),
+        h("li",{text:"Sinasanay nito ang pag-check ng hakbang, pag-verify ng sagot, at pagtatanong ng “bakit.” Hindi ito sukatan ng grado at hindi nito napapatunayang tumataas ang critical thinking."}))),
+    h("section",{class:"sec"},h("h3",{text:"Privacy"}),
+      h("p",{text:"Walang account at walang kinokolektang personal na datos. Nasa browser mo lang ang laro. Ang pinakamataas na score ay iniimbak sa device mo, kung pinapayagan ng browser. Ang resulta ay naibabahagi lang kapag ikaw mismo ang kumopya at nagbigay nito."})),
+    h("div",{class:"end-actions"},h("a",{class:"btn btn-primary",href:"#laro",text:"Simulan ang laro"}),h("a",{class:"btn btn-ghost",href:"#gabay",text:"Buksan ang Gabay"}))
+  );
+}
+
+
+/* ---------- IBAHAGI ---------- */
+var SHARE_URL=(location.href||"").split("#")[0];
+var QR_SRC="";
+function viewIbahagi(){
+  var st=h("p",{class:"status",role:"status",id:"lstatus"});
+  var urlEl=h("input",{id:"shareurl",type:"text",readonly:true,"aria-label":"Link ng laro"}); urlEl.value=SHARE_URL;
+  return h("div",null,
+    h("section",{class:"page-h"},
+      h("p",{class:"eyebrow",text:"Ibahagi ang laro"}),
+      h("h1",{text:"Ibahagi ang laro"}),
+      h("p",{class:"lede",text:"Ipadala ang link sa group chat o learning platform ng klase. Bubukas ang laro sa browser, at walang kailangang i-install."})),
+    h("section",{class:"qrbox"},
+      QR_SRC?h("img",{src:QR_SRC,alt:"QR code papunta sa Math Court",width:"328",height:"328"}):null,
+      h("div",{class:"qrside"},
+        h("p",{class:"small",text:"O ipadala ang link:"}),
+        h("div",{class:"field"},urlEl),
+        h("button",{class:"btn btn-primary",type:"button",id:"copylink",text:"Kopyahin ang link",onclick:function(){
+          var done=function(){ st.textContent="Nakopya na ang link."; };
+          var fb=function(){ urlEl.removeAttribute("readonly"); urlEl.focus(); urlEl.select(); var ok=false; try{ ok=document.execCommand("copy"); }catch(e){} urlEl.setAttribute("readonly",""); st.textContent=ok?"Nakopya na ang link.":"Piliin at kopyahin ang link."; };
+          try{ navigator.clipboard.writeText(SHARE_URL).then(done,fb); }catch(e){ fb(); }
+        }}),
+        st)),
+    h("section",{class:"sec"},h("h3",{text:"Mga paraan para maibahagi"}),
+      h("ul",{class:"plain"},
+        h("li",{text:"Ipakita ang QR code sa projector o idikit ang poster sa classroom."}),
+        h("li",{text:"Ipadala ang link sa group chat o learning platform ng klase."}),
+        h("li",{text:"Para sa pilot, ipakopya sa estudyante ang buod sa dulo ng laro at ipasa sa inyo."}))));
+}
+document.addEventListener("keydown",function(e){
+  if(S.page!=="laro"||S.view!=="blitz"||!S.bl||e.ctrlKey||e.metaKey||e.altKey) return;
+  var t=e.target&&e.target.tagName; if(t==="INPUT"||t==="TEXTAREA") return;
+  var k=e.key;
+  if(!S.bl.fb){
+    if(k==="t"||k==="T"||k==="ArrowLeft"){ e.preventDefault(); answerBlitz(true); }
+    else if(k==="m"||k==="M"||k==="ArrowRight"){ e.preventDefault(); answerBlitz(false); }
+  } else if(k==="Enter"||k===" "){ e.preventDefault(); advanceBlitz(); }
+});
+route();
+})();
+</script>
+
+</body>
+</html>
